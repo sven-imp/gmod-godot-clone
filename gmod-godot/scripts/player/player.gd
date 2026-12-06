@@ -530,6 +530,10 @@ func _process_noclip(delta: float) -> void:
 func _process_walk(delta: float) -> void:
 	# Smooth crouch height
 	var want_crouch := Input.is_action_pressed("crouch") and not ui_open
+	# Stand briefly before applying a crouch-jump so the full player capsule
+	# has enough room as the jump begins.
+	if want_crouch and is_on_floor() and Input.is_action_just_pressed("jump"):
+		want_crouch = false
 	if want_crouch != is_crouching:
 		is_crouching = want_crouch
 	var target_h := CROUCH_HEIGHT if is_crouching else STAND_HEIGHT
@@ -646,7 +650,26 @@ func _process_held_bodies(_delta: float) -> void:
 			var hold_pt := cam_pos + fwd * 2.1
 			var vel := (hold_pt - _grav_body.global_position) * 16.0
 			_grav_body.linear_velocity = vel.limit_length(32.0)
-			_grav_body.angular_velocity *= 0.8
+			# Face the held prop toward the camera while preserving a stable world-up axis.
+			var toward_camera := (cam_pos - _grav_body.global_position).normalized()
+			var up_axis := Vector3.UP - toward_camera * Vector3.UP.dot(toward_camera)
+			if up_axis.length_squared() < 0.001:
+				up_axis = _camera.global_basis.y
+			up_axis = up_axis.normalized()
+			var right_axis := up_axis.cross(toward_camera).normalized()
+			up_axis = toward_camera.cross(right_axis).normalized()
+			# In Godot, -Z is the model-facing direction; face that direction at the camera.
+			var target_basis := Basis(right_axis, up_axis, -toward_camera).orthonormalized()
+			var diff_basis := target_basis * _grav_body.global_basis.inverse()
+			var q := diff_basis.get_rotation_quaternion()
+			if q.w < 0.0:
+				q = -q
+			var axis := q.get_axis()
+			var angle := q.get_angle()
+			if angle > 0.005 and axis.length_squared() > 0.001:
+				_grav_body.angular_velocity = axis.normalized() * clampf(angle * 8.0, 0.0, 12.0)
+			else:
+				_grav_body.angular_velocity *= 0.65
 
 	if is_instance_valid(_use_body):
 		if _use_body.freeze:
