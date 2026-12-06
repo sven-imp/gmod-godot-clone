@@ -30,6 +30,7 @@ var ui_open: bool = false
 var _head: Node3D
 var _camera: Camera3D
 var _flashlight: SpotLight3D
+var _flashlight_enabled: bool = false
 var _viewmodel: WeaponViewmodel
 var _physgun_beam: PhysgunBeam
 var _col_shape: CollisionShape3D
@@ -94,12 +95,15 @@ func _ready() -> void:
 	_head.add_child(_camera)
 
 	_flashlight = SpotLight3D.new()
+	_flashlight.name = "Flashlight"
 	_flashlight.light_color = Color(0.98, 0.96, 0.90)
-	_flashlight.light_energy = 3.6
+	_flashlight.light_energy = 0.0
 	_flashlight.spot_range = 36.0
 	_flashlight.spot_angle = 36.0
 	_flashlight.shadow_enabled = true
 	_flashlight.visible = false
+	_flashlight.position = Vector3.ZERO
+	_flashlight.rotation = Vector3.ZERO
 	_camera.add_child(_flashlight)
 
 	_viewmodel = WeaponViewmodel.new()
@@ -152,6 +156,17 @@ func toggle_noclip() -> void:
 	noclip_changed.emit(is_noclip)
 	SoundManager.play_ui("ui_click", 1.2 if is_noclip else 0.85)
 	SandboxManager.notify("Noclip " + ("ON" if is_noclip else "OFF"), "info")
+
+
+func toggle_flashlight() -> void:
+	_flashlight_enabled = not _flashlight_enabled
+	_flashlight.visible = _flashlight_enabled
+	_flashlight.light_energy = 3.6 if _flashlight_enabled else 0.0
+	SoundManager.play_ui("flashlight")
+
+
+func is_flashlight_enabled() -> bool:
+	return _flashlight_enabled
 
 
 func _on_weapon_changed(weapon_idx: int) -> void:
@@ -208,8 +223,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if Input.is_action_just_pressed("noclip"):
 			toggle_noclip()
 		elif Input.is_action_just_pressed("flashlight"):
-			_flashlight.visible = not _flashlight.visible
-			SoundManager.play_ui("flashlight")
+			toggle_flashlight()
 		elif Input.is_action_just_pressed("undo"):
 			SandboxManager.undo_last()
 		elif Input.is_action_just_pressed("use"):
