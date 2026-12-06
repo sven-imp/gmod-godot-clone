@@ -252,7 +252,11 @@ func _build_white_room() -> void:
 	_make_static_box(Vector3(16, 0.4, 16), Vector3(cx, 0.18, cz), white)
 	_make_static_box(Vector3(16, 0.4, 16), Vector3(cx, 7.2, cz), white)
 	_make_static_box(Vector3(0.5, 7.2, 16), Vector3(cx + 8.0, 3.6, cz), white)
-	_make_static_box(Vector3(16, 7.2, 0.5), Vector3(cx, 3.6, cz - 8.0), white)
+	var mirror_occlusion_wall := _make_static_box(
+		Vector3(16, 7.2, 0.5), Vector3(cx, 3.6, cz - 8.0), white
+	)
+	var mirror_occlusion_mesh := mirror_occlusion_wall.get_child(0) as MeshInstance3D
+	mirror_occlusion_mesh.set_layer_mask_value(2, true)
 	_make_static_box(Vector3(16, 7.2, 0.5), Vector3(cx, 3.6, cz + 8.0), white)
 	# Wide doorway facing west toward plaza
 	_make_static_box(Vector3(0.5, 7.2, 5.0), Vector3(cx - 8.0, 3.6, cz - 5.5), white)
@@ -288,9 +292,9 @@ func _build_garage() -> void:
 func _build_mirror() -> void:
 	var mirror := ConstructMirror.new()
 	mirror.name = "ConstructMirror"
-	mirror.position = Vector3(30.0, 3.5, -31.2)
+	mirror.position = Vector3(30.0, 3.5, -31.72)
 	mirror.size = Vector2(6.0, 5.0)
-	mirror.texture_size = Vector2i(512, 512)
+	mirror.texture_size = Vector2i(768, 640)
 	add_child(mirror)
 
 
@@ -411,7 +415,7 @@ func _spawn_starter_props() -> void:
 
 class ConstructMirror extends Node3D:
 	var size: Vector2 = Vector2(6.0, 5.0)
-	var texture_size: Vector2i = Vector2i(512, 512)
+	var texture_size: Vector2i = Vector2i(768, 640)
 
 	var _viewport: SubViewport
 	var _camera: Camera3D
@@ -430,6 +434,7 @@ class ConstructMirror extends Node3D:
 		_camera.fov = SandboxManager.camera_fov
 		_camera.near = 0.01
 		_camera.far = 400.0
+		_camera.set_cull_mask_value(2, false)
 		_viewport.add_child(_camera)
 
 		_mesh = MeshInstance3D.new()
@@ -439,6 +444,8 @@ class ConstructMirror extends Node3D:
 		plane.subdivide_width = 1
 		plane.subdivide_depth = 1
 		_mesh.mesh = plane
+		_mesh.rotation_degrees.x = 90.0
+		_mesh.set_layer_mask_value(2, true)
 
 		var mat := StandardMaterial3D.new()
 		mat.albedo_texture = _viewport.get_texture()
