@@ -32,6 +32,7 @@ func _ready() -> void:
 	SandboxManager.constraints_container = constraints_container
 
 	add_to_group("flatgrass_world")
+	PropFactory.spawn_prop("melon", Vector3(2.2, 1.0, -3.5), props_container, false)
 
 
 func is_point_underwater(_pos: Vector3) -> bool:
@@ -63,13 +64,15 @@ func _setup_environment() -> void:
 
 
 func _make_static_box(size: Vector3, pos: Vector3, mat: Material) -> StaticBody3D:
-	var body := StaticBody3D.new()
+	var body := DestructibleWorldPiece.new()
 	body.collision_layer = 1
 	body.position = pos
 	body.add_to_group("world_geometry")
 	body.add_to_group("surface_grass")
+	body.configure(size)
 
 	var mesh := MeshInstance3D.new()
+	mesh.name = "Mesh"
 	var box := BoxMesh.new()
 	box.size = size
 	mesh.mesh = box

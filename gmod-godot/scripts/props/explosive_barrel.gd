@@ -43,6 +43,7 @@ func explode() -> void:
 		SoundManager.play_3d("step_water", center, 0.72, 2.0)
 
 	# Radial impulse on props & chain reaction on barrels
+	DestructibleWorldPiece.damage_in_radius(center, radius, 95.0)
 	for n in get_tree().get_nodes_in_group("physics_props"):
 		if n == self or not is_instance_valid(n):
 			continue

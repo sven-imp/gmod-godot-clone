@@ -90,15 +90,17 @@ func _make_static_box(
 	surface_group: String = "surface_concrete",
 	rot_deg: Vector3 = Vector3.ZERO
 ) -> StaticBody3D:
-	var sb := StaticBody3D.new()
+	var sb := DestructibleWorldPiece.new()
 	sb.collision_layer = 1 # World
 	sb.collision_mask = 0
 	sb.position = pos
 	sb.rotation_degrees = rot_deg
 	sb.add_to_group("world_geometry")
 	sb.add_to_group(surface_group)
+	sb.configure(size)
 
 	var mi := MeshInstance3D.new()
+	mi.name = "Mesh"
 	var bm := BoxMesh.new()
 	bm.size = size
 	mi.mesh = bm
@@ -404,6 +406,7 @@ func _spawn_starter_props() -> void:
 	PropFactory.spawn_prop("blue_barrel", Vector3(5.6, 0.9, -6.4), props_container, false)
 
 	PropFactory.spawn_prop("bouncy_ball", Vector3(2.2, 1.2, -3.5), props_container, false)
+	PropFactory.spawn_prop("melon", Vector3(3.2, 0.9, -3.5), props_container, false)
 	PropFactory.spawn_prop("sofa", Vector3(-5.5, 0.8, 5.5), props_container, false)
 	PropFactory.spawn_prop("ragdoll_combine", Vector3(-5.5, 0.4, 7.2), props_container, false)
 
@@ -425,7 +428,7 @@ class ConstructMirror extends Node3D:
 		_viewport = SubViewport.new()
 		_viewport.name = "MirrorViewport"
 		_viewport.size = texture_size
-		_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 		_viewport.world_3d = get_world_3d()
 		add_child(_viewport)
 

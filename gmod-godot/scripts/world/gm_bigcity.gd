@@ -64,14 +64,16 @@ func _make_static_box(
 	mat: Material,
 	surface_group: String = "surface_concrete"
 ) -> StaticBody3D:
-	var body := StaticBody3D.new()
+	var body := DestructibleWorldPiece.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
 	body.position = pos
 	body.add_to_group("world_geometry")
 	body.add_to_group(surface_group)
+	body.configure(size)
 
 	var mesh := MeshInstance3D.new()
+	mesh.name = "Mesh"
 	var box := BoxMesh.new()
 	box.size = size
 	mesh.mesh = box
@@ -161,4 +163,5 @@ func _spawn_starter_props() -> void:
 	PropFactory.spawn_prop("wood_crate", Vector3(-6, 0.9, -5), props_container, false)
 	PropFactory.spawn_prop("metal_crate", Vector3(-4.7, 0.9, -5.1), props_container, false)
 	PropFactory.spawn_prop("bouncy_ball", Vector3(2.2, 1.2, -3.5), props_container, false)
+	PropFactory.spawn_prop("melon", Vector3(3.2, 0.9, -3.5), props_container, false)
 	PropFactory.spawn_prop("explosive_barrel", Vector3(6.5, 0.9, -6), props_container, false)

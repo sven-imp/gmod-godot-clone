@@ -1742,6 +1742,7 @@ func _explode_at(origin: Vector3, radius: float, damage: float) -> void:
 	_spawn_custom_explosion_vfx(origin, radius)
 	_spawn_impact_spark(origin, Color(1.0, 0.38, 0.12))
 	SoundManager.play_3d("explosion", origin, randf_range(0.92, 1.08), 0.0, radius * 12.0)
+	DestructibleWorldPiece.damage_in_radius(origin, radius, damage)
 	for node in get_tree().get_nodes_in_group("physics_props"):
 		if not is_instance_valid(node) or not node is Node3D:
 			continue
