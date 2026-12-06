@@ -80,35 +80,18 @@ func _build_ui() -> void:
 
 
 func _load_sandbox() -> void:
-	var request_error := ResourceLoader.load_threaded_request(MAIN_SCENE)
-	if request_error != OK:
-		_show_error("Could not start loading the sandbox (error %d)." % request_error)
-		return
-
 	var began_at := Time.get_ticks_msec()
-	var load_status := ResourceLoader.THREAD_LOAD_IN_PROGRESS
-	while load_status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		var progress: Array = []
-		load_status = ResourceLoader.load_threaded_get_status(MAIN_SCENE, progress)
-		if not progress.is_empty():
-			_progress_bar.value = float(progress[0]) * 100.0
-		await get_tree().process_frame
-
-	if load_status != ResourceLoader.THREAD_LOAD_LOADED:
-		_show_error("The sandbox could not be loaded. Please return to the menu and try again.")
-		return
-
-	var packed_scene := ResourceLoader.load_threaded_get(MAIN_SCENE) as PackedScene
-	if packed_scene == null:
-		_show_error("The sandbox scene was not available after loading.")
-		return
-
 	_status_label.text = "Building the selected map..."
+	_progress_bar.value = 35.0
+	await get_tree().process_frame
+	_progress_bar.value = 75.0
 	var elapsed := Time.get_ticks_msec() - began_at
 	if elapsed < 900:
 		await get_tree().create_timer(float(900 - elapsed) / 1000.0).timeout
 	_progress_bar.value = 100.0
-	get_tree().change_scene_to_packed(packed_scene)
+	var change_error := get_tree().change_scene_to_file(MAIN_SCENE)
+	if change_error != OK:
+		_show_error("The sandbox could not be loaded (error %d)." % change_error)
 
 
 func _show_error(message: String) -> void:
