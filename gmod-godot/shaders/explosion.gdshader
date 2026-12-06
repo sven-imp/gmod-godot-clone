@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_opaque_pass;
+
 
 uniform vec4 fire_color : source_color = vec4(1.0, 0.38, 0.06, 0.92);
 uniform vec4 smoke_color : source_color = vec4(0.12, 0.10, 0.08, 0.72);
