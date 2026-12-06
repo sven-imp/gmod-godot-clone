@@ -15,6 +15,7 @@ var _mirror_occlusion_body: StaticBody3D
 
 func _ready() -> void:
 	_setup_environment()
+	_build_easter_eggs()
 	_build_terrain_and_plaza()
 	_build_tall_building()
 	_build_dark_room()
@@ -43,6 +44,51 @@ func is_point_underwater(pos: Vector3) -> bool:
 		and pos.y > -3.6
 		and absf(pos.x - WATER_CENTER.x) < WATER_HALF_SIZE.x
 		and absf(pos.z - WATER_CENTER.y) < WATER_HALF_SIZE.y
+	)
+
+
+func _build_easter_eggs() -> void:
+	MapEasterEggs.add_sign(
+		self,
+		"NODEGRAPH APPROVAL OFFICE\nPlease submit all missing references.",
+		Vector3(0.0, 2.8, -13.5),
+		Vector2(6.2, 1.8),
+		Vector3(0.0, 180.0, 0.0)
+	)
+	MapEasterEggs.add_sign(
+		self,
+		"DARK ROOM\nLightmass.exe has stopped responding.",
+		Vector3(-45.0, 2.8, -34.5),
+		Vector2(5.8, 1.8),
+		Vector3(0.0, 0.0, 0.0)
+	)
+	MapEasterEggs.add_sign(
+		self,
+		"OUT OF BOUNDS\nOr: nobody asked the engine.",
+		Vector3(77.0, 3.2, 0.0),
+		Vector2(5.6, 1.8),
+		Vector3(0.0, 90.0, 0.0)
+	)
+	MapEasterEggs.add_sign(
+		self,
+		"UNITY LICENSE OFFICE\nInfinite scale. Almost infinite licenses.",
+		Vector3(-13.5, 2.8, 13.5),
+		Vector2(6.2, 1.8),
+		Vector3(0.0, 180.0, 0.0)
+	)
+	MapEasterEggs.add_sign(
+		self,
+		"UNREAL PROJECT\nCompiling shaders. Again.",
+		Vector3(13.5, 2.8, 13.5),
+		Vector2(6.0, 1.8),
+		Vector3(0.0, 180.0, 0.0)
+	)
+	MapEasterEggs.add_sign(
+		self,
+		"SOURCE TECHNICIAN\nWarning: physics props may become stairs.",
+		Vector3(-13.5, 2.8, -13.5),
+		Vector2(6.2, 1.8),
+		Vector3(0.0, 0.0, 0.0)
 	)
 
 

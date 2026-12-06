@@ -9,6 +9,7 @@ var constraints_container: Node3D
 
 func _ready() -> void:
 	_setup_environment()
+	_build_easter_eggs()
 	_build_city()
 
 	props_container = Node3D.new()
@@ -27,6 +28,44 @@ func _ready() -> void:
 
 func is_point_underwater(_pos: Vector3) -> bool:
 	return false
+
+
+func _build_easter_eggs() -> void:
+	MapEasterEggs.add_sign(
+		self,
+		"CITY LIMITS\nNPC routefinding: loading...",
+		Vector3(-72.0, 3.1, -18.0),
+		Vector2(6.4, 1.8),
+		Vector3(0.0, 90.0, 0.0)
+	)
+	MapEasterEggs.add_sign(
+		self,
+		"ROAD WORK AHEAD\nLOD 0: approximately 200%",
+		Vector3(18.0, 3.1, 78.0),
+		Vector2(6.2, 1.8),
+		Vector3(0.0, 180.0, 0.0)
+	)
+	MapEasterEggs.add_sign(
+		self,
+		"UNREAL DISTRICT\nNanite: busy becoming a road.",
+		Vector3(-18.0, 3.1, 78.0),
+		Vector2(6.2, 1.8),
+		Vector3(0.0, 180.0, 0.0)
+	)
+	MapEasterEggs.add_sign(
+		self,
+		"UNITY HIGH STREET\nHere comes the package update.",
+		Vector3(72.0, 3.1, -18.0),
+		Vector2(6.2, 1.8),
+		Vector3(0.0, 270.0, 0.0)
+	)
+	MapEasterEggs.add_sign(
+		self,
+		"SOURCE CITY HALL\nFastest route: crouch through an air vent.",
+		Vector3(-72.0, 3.1, 18.0),
+		Vector2(6.4, 1.8),
+		Vector3(0.0, 90.0, 0.0)
+	)
 
 
 func _setup_environment() -> void:

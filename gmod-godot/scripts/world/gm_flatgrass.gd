@@ -9,6 +9,7 @@ var constraints_container: Node3D
 
 func _ready() -> void:
 	_setup_environment()
+	_build_easter_eggs()
 
 	var grass := TextureFactory.make_grass_shader_material(Vector2(48, 48))
 	var concrete := TextureFactory.make_material("concrete", Vector2(8, 8), 0.88)
@@ -37,6 +38,44 @@ func _ready() -> void:
 
 func is_point_underwater(_pos: Vector3) -> bool:
 	return false
+
+
+func _build_easter_eggs() -> void:
+	MapEasterEggs.add_sign(
+		self,
+		"FLATGRASS TEST AREA\nPlease ignore the draw distance.",
+		Vector3(18.0, 2.8, -52.0),
+		Vector2(6.4, 1.8),
+		Vector3(0.0, 180.0, 0.0)
+	)
+	MapEasterEggs.add_sign(
+		self,
+		"PHYSICS ENGINE: ONLINE\nCollision: also online (usually)",
+		Vector3(-18.0, 2.8, 52.0),
+		Vector2(6.4, 1.8),
+		Vector3(0.0, 0.0, 0.0)
+	)
+	MapEasterEggs.add_sign(
+		self,
+		"UNITY TERRAIN\nEvery hill is 1,024 meters high.",
+		Vector3(52.0, 2.8, 18.0),
+		Vector2(6.2, 1.8),
+		Vector3(0.0, 90.0, 0.0)
+	)
+	MapEasterEggs.add_sign(
+		self,
+		"CRYENGINE OUTPOST\nYou can almost see the polygons.",
+		Vector3(-52.0, 2.8, -18.0),
+		Vector2(6.2, 1.8),
+		Vector3(0.0, 270.0, 0.0)
+	)
+	MapEasterEggs.add_sign(
+		self,
+		"SOURCE TEST CHAMBER\nPlease avoid the combine-toaster.",
+		Vector3(52.0, 2.8, -18.0),
+		Vector2(6.2, 1.8),
+		Vector3(0.0, 90.0, 0.0)
+	)
 
 
 func _setup_environment() -> void:
