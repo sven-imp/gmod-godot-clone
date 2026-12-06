@@ -7,6 +7,7 @@ signal health_changed(hp: int, armor: int)
 signal noclip_changed(enabled: bool)
 signal target_info_changed(info_text: String)
 signal underwater_changed(is_under: bool)
+signal weapon_ammo_changed(ammo: int, reserve: int, reloading: bool)
 
 const STAND_HEIGHT := 1.82
 const CROUCH_HEIGHT := 1.02
@@ -69,12 +70,37 @@ var _bullet_mark_texture: Texture2D
 var _last_thruster_sfx: bool = false
 var _is_underwater: bool = false
 
+var _magazine_sizes := {
+	SandboxManager.Weapon.SMG: 45,
+	SandboxManager.Weapon.SHOTGUN: 6,
+	SandboxManager.Weapon.AR2: 30,
+	SandboxManager.Weapon.CROSSBOW: 5,
+}
+var _ammo: Dictionary = {}
+var _reserve_ammo: Dictionary = {}
+var _reload_time: float = 0.0
+var _reloading: bool = false
+var _reload_weapon: int = -1
+
 
 func _ready() -> void:
 	add_to_group("player")
 	collision_layer = 2 # Player
 	collision_mask = 1 | 4 | 8 # World, Props, Ragdolls
 	floor_snap_length = 0.28
+
+	_ammo = {
+		SandboxManager.Weapon.SMG: 45,
+		SandboxManager.Weapon.SHOTGUN: 6,
+		SandboxManager.Weapon.AR2: 30,
+		SandboxManager.Weapon.CROSSBOW: 5,
+	}
+	_reserve_ammo = {
+		SandboxManager.Weapon.SMG: 180,
+		SandboxManager.Weapon.SHOTGUN: 48,
+		SandboxManager.Weapon.AR2: 180,
+		SandboxManager.Weapon.CROSSBOW: 25,
+	}
 
 	_capsule = CapsuleShape3D.new()
 	_capsule.radius = 0.36
@@ -119,6 +145,7 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	health_changed.emit(health, armor)
+	_emit_weapon_ammo()
 
 
 func set_ui_open(open_state: bool) -> void:
@@ -174,6 +201,7 @@ func _on_weapon_changed(weapon_idx: int) -> void:
 	_release_gravgun()
 	_viewmodel.set_weapon(weapon_idx)
 	SoundManager.play_ui("ui_click", 1.05)
+	_emit_weapon_ammo()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -261,6 +289,11 @@ func _process(delta: float) -> void:
 		_ar2_cd -= delta
 	if _crossbow_cd > 0.0:
 		_crossbow_cd -= delta
+
+	if _reloading:
+		_reload_time -= delta
+		if _reload_time <= 0.0:
+			_finish_reload()
 
 	if not ui_open and SandboxManager.current_weapon == SandboxManager.Weapon.SMG and Input.is_action_pressed("primary_fire"):
 		if _smg_cd <= 0.0:
@@ -467,6 +500,11 @@ func _raycast(max_dist: float, mask: int = 1 | 4 | 8) -> Dictionary:
 	return space.intersect_ray(query)
 
 
+func _damage_node(node: Node, amount: float, hit_pos: Vector3) -> void:
+	if is_instance_valid(node) and node.has_method("take_damage"):
+		node.take_damage(amount, hit_pos)
+
+
 func _update_target_hud() -> void:
 	var hit := _raycast(36.0, 4 | 8)
 	if hit.is_empty():
@@ -540,6 +578,66 @@ func _handle_reload() -> void:
 				pb.set_frozen(false)
 				SoundManager.play_ui("physgun_drop")
 				SandboxManager.notify("Unfroze " + pb.prop_name, "info")
+		return
+
+	var weapon := SandboxManager.current_weapon
+	if not _ammo.has(weapon):
+		return
+	if _reloading:
+		return
+	if _ammo[weapon] >= _magazine_sizes[weapon]:
+		SandboxManager.notify("Magazine is already full", "info")
+		return
+	if _reserve_ammo[weapon] <= 0:
+		SandboxManager.notify("No reserve ammo", "warn")
+		return
+
+	_reloading = true
+	_reload_time = 1.35 if weapon != SandboxManager.Weapon.SHOTGUN else 1.8
+	_reload_weapon = weapon
+	SandboxManager.notify("Reloading " + SandboxManager.WEAPON_NAMES[weapon], "info")
+	_emit_weapon_ammo()
+
+
+func _finish_reload() -> void:
+	var weapon := _reload_weapon
+	if not _ammo.has(weapon) or not _reserve_ammo.has(weapon):
+		_reloading = false
+		_reload_weapon = -1
+		return
+	var needed: int = _magazine_sizes[weapon] - _ammo[weapon]
+	var loaded: int = mini(needed, _reserve_ammo[weapon])
+	_ammo[weapon] += loaded
+	_reserve_ammo[weapon] -= loaded
+	_reloading = false
+	_reload_time = 0.0
+	_reload_weapon = -1
+	SoundManager.play_ui("ui_click", 0.85)
+	SandboxManager.notify("Reloaded", "info")
+	_emit_weapon_ammo()
+
+
+func _consume_ammo(amount: int = 1) -> bool:
+	var weapon := SandboxManager.current_weapon
+	if not _ammo.has(weapon):
+		return true
+	if _reloading:
+		SandboxManager.notify("Reloading", "warn")
+		return false
+	if _ammo[weapon] < amount:
+		SandboxManager.notify("Not enough ammo | Press R to reload", "warn")
+		return false
+	_ammo[weapon] -= amount
+	_emit_weapon_ammo()
+	return true
+
+
+func _emit_weapon_ammo() -> void:
+	var weapon := SandboxManager.current_weapon
+	if _ammo.has(weapon):
+		weapon_ammo_changed.emit(_ammo[weapon], _reserve_ammo[weapon], _reloading)
+	else:
+		weapon_ammo_changed.emit(-1, -1, false)
 
 
 func _handle_use() -> void:
@@ -900,8 +998,9 @@ func _swing_crowbar() -> void:
 		if rb is PropBase and not (rb as PropBase).is_frozen:
 			rb.sleeping = false
 			rb.apply_impulse((- _camera.global_basis.z.normalized()) * 210.0, hit.position - rb.global_position)
-		if rb.has_method("take_damage"):
-			rb.take_damage(26.0, hit.position)
+		_damage_node(rb, 26.0, hit.position)
+	elif col is Node and col.has_method("take_damage"):
+		_damage_node(col, 26.0, hit.position)
 
 
 func _swing_crowbar_alt() -> void:
@@ -918,8 +1017,9 @@ func _swing_crowbar_alt() -> void:
 	if col is RigidBody3D:
 		var rb := col as RigidBody3D
 		rb.apply_central_impulse((-_camera.global_basis.z.normalized()) * clampf(rb.mass * 38.0, 500.0, 1800.0))
-		if rb.has_method("take_damage"):
-			rb.take_damage(38.0, hit.position)
+		_damage_node(rb, 38.0, hit.position)
+	elif col is Node and col.has_method("take_damage"):
+		_damage_node(col, 38.0, hit.position)
 
 
 func _fire_smg_burst() -> void:
@@ -930,6 +1030,8 @@ func _fire_smg_burst() -> void:
 
 
 func _fire_smg() -> void:
+	if not _consume_ammo():
+		return
 	_smg_cd = 0.095
 	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.SMG)
 	SoundManager.play_3d("smg_fire", _camera.global_position, randf_range(0.95, 1.08), -4.0)
@@ -952,11 +1054,14 @@ func _fire_smg() -> void:
 		if rb is PropBase and not (rb as PropBase).is_frozen:
 			rb.sleeping = false
 			rb.apply_impulse((-_camera.global_basis.z.normalized()) * 135.0, hit.position - rb.global_position)
-		if rb.has_method("take_damage"):
-			rb.take_damage(18.0, hit.position)
+		_damage_node(rb, 18.0, hit.position)
+	elif col is Node and col.has_method("take_damage"):
+		_damage_node(col, 18.0, hit.position)
 
 
 func _fire_shotgun() -> void:
+	if not _consume_ammo():
+		return
 	_shotgun_cd = 0.75
 	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.SHOTGUN)
 	SoundManager.play_3d("smg_fire", _camera.global_position, 0.72, 1.0)
@@ -985,11 +1090,14 @@ func _fire_shotgun() -> void:
 		if col is RigidBody3D:
 			var rb := col as RigidBody3D
 			rb.apply_impulse(direction * 65.0, hit.position - rb.global_position)
-			if rb.has_method("take_damage"):
-				rb.take_damage(10.0, hit.position)
+			_damage_node(rb, 10.0, hit.position)
+		elif col is Node and col.has_method("take_damage"):
+			_damage_node(col, 10.0, hit.position)
 
 
 func _fire_shotgun_slug() -> void:
+	if not _consume_ammo(2):
+		return
 	_shotgun_cd = 1.05
 	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.SHOTGUN)
 	SoundManager.play_3d("smg_fire", _camera.global_position, 0.62, 2.0)
@@ -1008,11 +1116,14 @@ func _fire_shotgun_slug() -> void:
 	if col is RigidBody3D:
 		var rb := col as RigidBody3D
 		rb.apply_impulse((-_camera.global_basis.z.normalized()) * clampf(rb.mass * 95.0, 900.0, 3500.0), hit.position - rb.global_position)
-		if rb.has_method("take_damage"):
-			rb.take_damage(65.0, hit.position)
+		_damage_node(rb, 65.0, hit.position)
+	elif col is Node and col.has_method("take_damage"):
+		_damage_node(col, 65.0, hit.position)
 
 
 func _fire_ar2() -> void:
+	if not _consume_ammo():
+		return
 	_ar2_cd = 0.14
 	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.AR2)
 	SoundManager.play_3d("ar2_fire", _camera.global_position, randf_range(0.95, 1.05), -2.0)
@@ -1033,11 +1144,14 @@ func _fire_ar2() -> void:
 		if rb is PropBase and not (rb as PropBase).is_frozen:
 			rb.sleeping = false
 			rb.apply_impulse((-_camera.global_basis.z.normalized()) * 175.0, hit.position - rb.global_position)
-		if rb.has_method("take_damage"):
-			rb.take_damage(28.0, hit.position)
+		_damage_node(rb, 28.0, hit.position)
+	elif col is Node and col.has_method("take_damage"):
+		_damage_node(col, 28.0, hit.position)
 
 
 func _fire_ar2_explosion() -> void:
+	if not _consume_ammo(10):
+		return
 	_ar2_cd = 1.15
 	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.AR2)
 	SoundManager.play_3d("ar2_fire", _camera.global_position, 0.48, 3.0)
@@ -1049,6 +1163,8 @@ func _fire_ar2_explosion() -> void:
 
 
 func _fire_crossbow(explosive: bool = false) -> void:
+	if not _consume_ammo():
+		return
 	_crossbow_cd = 0.85
 	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.CROSSBOW)
 	SoundManager.play_3d("crossbow_fire", _camera.global_position, randf_range(0.94, 1.06), -1.0)
@@ -1124,8 +1240,9 @@ func _update_crossbow_bolts(delta: float) -> void:
 					if not rb.freeze:
 						rb.sleeping = false
 						rb.apply_impulse(velocity.normalized() * 260.0, hit_pos - rb.global_position)
-					if rb.has_method("take_damage"):
-						rb.take_damage(80.0, hit_pos)
+					_damage_node(rb, 80.0, hit_pos)
+				elif collider is Node and collider.has_method("take_damage"):
+					_damage_node(collider, 80.0, hit_pos)
 				if collider is Node3D:
 					bolt.reparent(collider, true)
 					bolt.global_position = hit_pos
