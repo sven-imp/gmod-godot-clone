@@ -54,6 +54,7 @@ func _ready() -> void:
 	_build_revolver()
 	_build_awp()
 	set_weapon(SandboxManager.current_weapon)
+	_set_viewmodel_render_layer()
 
 
 func set_weapon(weapon_idx: int) -> void:
@@ -61,6 +62,17 @@ func set_weapon(weapon_idx: int) -> void:
 		_models[k].visible = (k == weapon_idx)
 	_equip_drop = 0.16
 	_recoil_z = 0.04
+
+
+func _set_viewmodel_render_layer() -> void:
+	_set_visual_layer(self, 2)
+
+
+func _set_visual_layer(node: Node, layer: int) -> void:
+	if node is VisualInstance3D:
+		(node as VisualInstance3D).set_layer_mask(1 << (layer - 1))
+	for child in node.get_children():
+		_set_visual_layer(child, layer)
 
 
 func set_physgun_active(active: bool) -> void:
