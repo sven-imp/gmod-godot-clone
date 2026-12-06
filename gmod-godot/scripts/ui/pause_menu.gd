@@ -157,6 +157,7 @@ func _build_ui() -> void:
 		+ "2: Gravity Gun (RMB Pull, LMB Punt) | 3: Tool Gun | T: Thrusters\n"
 		+ "4: Crowbar | 5: 9mm SMG | 6: Pump Shotgun | 7: AR2 | 8: Crossbow\n"
 		+ "9: Rocket Launcher | 0: Grenade\n"
+		+ "F1-F6: Special Weapons | F7: AK201 | F8: Glock 19X\n"
 		+ "E: Use / Carry / Eat Bouncy Ball"
 	)
 	controls.add_theme_font_size_override("font_size", 12)

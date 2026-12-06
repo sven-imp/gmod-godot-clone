@@ -12,7 +12,7 @@ var _ammo_label: Label
 var _prop_count_label: Label
 var _target_label: Label
 var _crosshair_dot: ColorRect
-var _weapon_strip: HBoxContainer
+var _weapon_strip: GridContainer
 var _strip_timer: float = 2.5
 var _notif_box: VBoxContainer
 var _hints_panel: PanelContainer
@@ -226,9 +226,11 @@ func _build_hud() -> void:
 	br_col.add_child(_prop_count_label)
 
 	# Top-Left: Weapon Switcher Strip
-	_weapon_strip = HBoxContainer.new()
+	_weapon_strip = GridContainer.new()
 	_weapon_strip.position = Vector2(24, 20)
-	_weapon_strip.add_theme_constant_override("separation", 8)
+	_weapon_strip.columns = 6
+	_weapon_strip.add_theme_constant_override("h_separation", 8)
+	_weapon_strip.add_theme_constant_override("v_separation", 6)
 	_weapon_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_weapon_strip)
 
@@ -253,6 +255,10 @@ func _build_hud() -> void:
 			key_label = "F5"
 		elif i == SandboxManager.Weapon.SMOKE_GRENADE:
 			key_label = "F6"
+		elif i == SandboxManager.Weapon.AK201:
+			key_label = "F7"
+		elif i == SandboxManager.Weapon.GLOCK_19X:
+			key_label = "F8"
 		lbl.text = "%s. %s" % [key_label, SandboxManager.WEAPON_NAMES[i]]
 		lbl.add_theme_font_size_override("font_size", 13)
 		card.add_child(lbl)
@@ -280,7 +286,7 @@ func _build_hud() -> void:
 	root.add_child(_hints_panel)
 
 	var hint_lbl := Label.new()
-	hint_lbl.text = "[Q] Spawnmenu  |  [1-9, 0, F1-F6] Weapons  |  [V] Noclip  |  [F] Flashlight  |  [P] Third-person  |  [Z] Undo  |  [T] Thrusters  |  [H] Hide"
+	hint_lbl.text = "[Q] Spawnmenu  |  [1-9, 0, F1-F8] Weapons  |  [V] Noclip  |  [F] Flashlight  |  [P] Third-person  |  [Z] Undo  |  [T] Thrusters  |  [H] Hide"
 	hint_lbl.add_theme_font_size_override("font_size", 12)
 	hint_lbl.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96))
 	_hints_panel.add_child(hint_lbl)
@@ -335,6 +341,10 @@ func _refresh_weapon_info() -> void:
 			_sub_label.text = "LMB: Launch Banana | RMB: Banana Burst"
 		SandboxManager.Weapon.AIR_HORN:
 			_sub_label.text = "LMB: Honk Blast | RMB: Party Honk"
+		SandboxManager.Weapon.AK201:
+			_sub_label.text = "Hold LMB: Full-Auto Rifle | R: Reload"
+		SandboxManager.Weapon.GLOCK_19X:
+			_sub_label.text = "LMB: Semi-Auto Pistol | R: Reload"
 
 	for i in _weapon_cards.size():
 		var sb := _make_box_style(
