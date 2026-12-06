@@ -81,6 +81,8 @@ var _smoke_grenade_projectiles: Array[Dictionary] = []
 var _banana_projectiles: Array[Dictionary] = []
 var _banana_cd: float = 0.0
 var _air_horn_cd: float = 0.0
+var _ak201_cd: float = 0.0
+var _glock_19x_cd: float = 0.0
 var _bullet_mark_texture: Texture2D
 var _last_thruster_sfx: bool = false
 var _is_underwater: bool = false
@@ -96,6 +98,8 @@ var _magazine_sizes := {
 	SandboxManager.Weapon.PISTOL: 12,
 	SandboxManager.Weapon.REVOLVER: 6,
 	SandboxManager.Weapon.AWP: 5,
+	SandboxManager.Weapon.AK201: 30,
+	SandboxManager.Weapon.GLOCK_19X: 17,
 }
 var _ammo: Dictionary = {}
 var _reserve_ammo: Dictionary = {}
@@ -121,6 +125,8 @@ func _ready() -> void:
 		SandboxManager.Weapon.PISTOL: 12,
 		SandboxManager.Weapon.REVOLVER: 6,
 		SandboxManager.Weapon.AWP: 5,
+		SandboxManager.Weapon.AK201: 30,
+		SandboxManager.Weapon.GLOCK_19X: 17,
 	}
 	_reserve_ammo = {
 		SandboxManager.Weapon.SMG: 180,
@@ -133,6 +139,8 @@ func _ready() -> void:
 		SandboxManager.Weapon.PISTOL: 48,
 		SandboxManager.Weapon.REVOLVER: 24,
 		SandboxManager.Weapon.AWP: 20,
+		SandboxManager.Weapon.AK201: 180,
+		SandboxManager.Weapon.GLOCK_19X: 68,
 	}
 
 	_capsule = CapsuleShape3D.new()
@@ -457,6 +465,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			SandboxManager.set_weapon(SandboxManager.Weapon.AIR_HORN)
 		elif Input.is_action_just_pressed("weapon_smoke_grenade"):
 			SandboxManager.set_weapon(SandboxManager.Weapon.SMOKE_GRENADE)
+		elif Input.is_action_just_pressed("weapon_ak201"):
+			SandboxManager.set_weapon(SandboxManager.Weapon.AK201)
+		elif Input.is_action_just_pressed("weapon_glock_19x"):
+			SandboxManager.set_weapon(SandboxManager.Weapon.GLOCK_19X)
 
 
 func _process(delta: float) -> void:
@@ -504,6 +516,10 @@ func _process(delta: float) -> void:
 		_banana_cd -= delta
 	if _air_horn_cd > 0.0:
 		_air_horn_cd -= delta
+	if _ak201_cd > 0.0:
+		_ak201_cd -= delta
+	if _glock_19x_cd > 0.0:
+		_glock_19x_cd -= delta
 	_update_rocket_projectiles(delta)
 	_update_grenade_projectiles(delta)
 	_update_smoke_grenade_projectiles(delta)
@@ -520,6 +536,9 @@ func _process(delta: float) -> void:
 	if not ui_open and SandboxManager.current_weapon == SandboxManager.Weapon.AR2 and Input.is_action_pressed("primary_fire"):
 		if _ar2_cd <= 0.0:
 			_fire_ar2()
+	if not ui_open and SandboxManager.current_weapon == SandboxManager.Weapon.AK201 and Input.is_action_pressed("primary_fire"):
+		if _ak201_cd <= 0.0:
+			_fire_ak201()
 
 	var thruster_on := (SandboxManager.thrusters_firing or Input.is_action_pressed("thruster_fire")) and not SandboxManager.active_thrusters.is_empty()
 	if thruster_on != _last_thruster_sfx:
@@ -809,6 +828,12 @@ func _handle_primary_press() -> void:
 		SandboxManager.Weapon.AIR_HORN:
 			if _air_horn_cd <= 0.0:
 				_fire_air_horn()
+		SandboxManager.Weapon.AK201:
+			if _ak201_cd <= 0.0:
+				_fire_ak201()
+		SandboxManager.Weapon.GLOCK_19X:
+			if _glock_19x_cd <= 0.0:
+				_fire_glock_19x()
 
 
 func _handle_secondary_press() -> void:
@@ -1355,6 +1380,54 @@ func _fire_revolver() -> void:
 		_damage_node(rb, 55.0, hit.position)
 	elif col is Node and col.has_method("take_damage"):
 		_damage_node(col, 55.0, hit.position)
+
+
+func _fire_ak201() -> void:
+	if not _consume_ammo():
+		return
+	_ak201_cd = 0.095
+	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.AK201)
+	SoundManager.play_3d("smg_fire", _camera.global_position, randf_range(0.88, 0.96), -2.0)
+	_pitch = clampf(_pitch + 0.012, -1.52, 1.52)
+	_head.rotation.x = _pitch
+	var hit := _raycast(180.0, 1 | 4 | 8 | 16)
+	if hit.is_empty():
+		return
+	if _spawn_liquid_hit(hit, 0.65):
+		return
+	var muzzle := _viewmodel.get_muzzle_world_pos(SandboxManager.Weapon.AK201)
+	_spawn_tracer(muzzle, hit.position, Color(1.0, 0.62, 0.22), 0.48)
+	_spawn_impact_spark(hit.position, Color(1.0, 0.58, 0.20))
+	_spawn_bullet_decal(hit.position, hit.normal, 0.14, hit.collider)
+	var col = hit.collider
+	if col is RigidBody3D:
+		_damage_node(col, 31.0, hit.position)
+	elif col is Node and col.has_method("take_damage"):
+		_damage_node(col, 31.0, hit.position)
+
+
+func _fire_glock_19x() -> void:
+	if not _consume_ammo():
+		return
+	_glock_19x_cd = 0.20
+	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.GLOCK_19X)
+	SoundManager.play_3d("smg_fire", _camera.global_position, 1.25, -6.0)
+	_pitch = clampf(_pitch + 0.014, -1.52, 1.52)
+	_head.rotation.x = _pitch
+	var hit := _raycast(130.0, 1 | 4 | 8 | 16)
+	if hit.is_empty():
+		return
+	if _spawn_liquid_hit(hit, 0.55):
+		return
+	var muzzle := _viewmodel.get_muzzle_world_pos(SandboxManager.Weapon.GLOCK_19X)
+	_spawn_tracer(muzzle, hit.position, Color(1.0, 0.82, 0.42), 0.46)
+	_spawn_impact_spark(hit.position, Color(1.0, 0.72, 0.32))
+	_spawn_bullet_decal(hit.position, hit.normal, 0.12, hit.collider)
+	var col = hit.collider
+	if col is RigidBody3D:
+		_damage_node(col, 26.0, hit.position)
+	elif col is Node and col.has_method("take_damage"):
+		_damage_node(col, 26.0, hit.position)
 
 
 func _fire_awp() -> void:

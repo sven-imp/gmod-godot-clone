@@ -27,6 +27,8 @@ enum Weapon {
 	BANANA_LAUNCHER = 13,
 	AIR_HORN = 14,
 	SMOKE_GRENADE = 15,
+	AK201 = 16,
+	GLOCK_19X = 17,
 }
 
 enum ToolMode {
@@ -58,6 +60,8 @@ const WEAPON_NAMES := {
 	Weapon.BANANA_LAUNCHER: "Banana Launcher",
 	Weapon.AIR_HORN: "Air Horn",
 	Weapon.SMOKE_GRENADE: "Smoke Grenade",
+	Weapon.AK201: "AK201",
+	Weapon.GLOCK_19X: "Glock 19X",
 }
 
 const TOOL_INFO := {
@@ -173,6 +177,8 @@ func _setup_input_map() -> void:
 	_bind_key("weapon_banana", KEY_F4)
 	_bind_key("weapon_air_horn", KEY_F5)
 	_bind_key("weapon_smoke_grenade", KEY_F6)
+	_bind_key("weapon_ak201", KEY_F7)
+	_bind_key("weapon_glock_19x", KEY_F8)
 	_bind_mouse("primary_fire", MOUSE_BUTTON_LEFT)
 	_bind_mouse("secondary_fire", MOUSE_BUTTON_RIGHT)
 
