@@ -11,6 +11,7 @@ uniform float wave_height : hint_range(0.0, 0.25) = 0.045;
 uniform float refraction_strength : hint_range(0.0, 0.1) = 0.032;
 uniform float depth_fade_distance : hint_range(0.2, 8.0) = 2.6;
 uniform float foam_distance : hint_range(0.05, 1.2) = 0.32;
+uniform float caustic_strength : hint_range(0.0, 0.5) = 0.16;
 
 uniform sampler2D depth_texture : hint_depth_texture, filter_linear_mipmap;
 uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
@@ -75,7 +76,7 @@ void fragment() {
 
 	// Subtle underwater caustic shimmer
 	float caustic = sin(v_world_pos.x * 3.8 + t * 2.0) * sin(v_world_pos.z * 3.8 - t * 1.7);
-	caustic = smoothstep(0.45, 0.95, caustic) * (1.0 - depth_factor) * 0.16;
+	caustic = smoothstep(0.45, 0.95, caustic) * (1.0 - depth_factor) * caustic_strength;
 
 	vec3 under_color = mix(refracted_bg, water_tint, tint_alpha) + vec3(0.15, 0.35, 0.40) * caustic;
 

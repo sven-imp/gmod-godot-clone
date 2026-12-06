@@ -38,6 +38,7 @@ var _col_shape: CollisionShape3D
 var _capsule: CapsuleShape3D
 var _pitch: float = 0.0
 var _step_dist: float = 0.0
+var _third_person_body: Node3D
 
 # Physgun state
 var _phys_body: RigidBody3D = null
@@ -158,6 +159,7 @@ func _ready() -> void:
 
 	_viewmodel = WeaponViewmodel.new()
 	_camera.add_child(_viewmodel)
+	_build_third_person_body()
 	_bullet_mark_texture = _make_bullet_mark_texture()
 
 	_physgun_beam = PhysgunBeam.new()
@@ -191,12 +193,17 @@ func heal(amount: int) -> void:
 	health_changed.emit(health, armor)
 
 
+func set_health(amount: int) -> void:
+	health = clampi(amount, 0, 100)
+	health_changed.emit(health, armor)
+
+
 func take_damage(amount: int) -> void:
 	if SandboxManager.godmode:
 		return
 	var absorbed := mini(armor, int(amount * 0.4))
 	armor -= absorbed
-	health = maxi(1, health - (amount - absorbed))
+	health = maxi(0, health - (amount - absorbed))
 	health_changed.emit(health, armor)
 
 
@@ -223,6 +230,8 @@ func is_flashlight_enabled() -> bool:
 func toggle_third_person() -> void:
 	_third_person = not _third_person
 	_viewmodel.visible = not _third_person and not _awp_scoped
+	if _third_person_body:
+		_third_person_body.visible = _third_person
 	SandboxManager.notify("Third-person " + ("ON" if _third_person else "OFF"), "info")
 
 
@@ -235,11 +244,99 @@ func is_third_person() -> bool:
 	return _third_person
 
 
+func _build_third_person_body() -> void:
+	_third_person_body = Node3D.new()
+	_third_person_body.name = "ThirdPersonModel"
+	_third_person_body.visible = false
+	add_child(_third_person_body)
+
+	var suit_mat := StandardMaterial3D.new()
+	suit_mat.albedo_color = Color(0.38, 0.45, 0.50)
+	suit_mat.roughness = 0.72
+	var armor_mat := StandardMaterial3D.new()
+	armor_mat.albedo_color = Color(0.16, 0.22, 0.26)
+	armor_mat.roughness = 0.48
+	var skin_mat := StandardMaterial3D.new()
+	skin_mat.albedo_color = Color(0.72, 0.57, 0.44)
+	skin_mat.roughness = 0.82
+
+	var torso := MeshInstance3D.new()
+	var torso_mesh := BoxMesh.new()
+	torso_mesh.size = Vector3(0.62, 0.72, 0.32)
+	torso.mesh = torso_mesh
+	torso.material_override = armor_mat
+	torso.position = Vector3(0.0, 1.12, 0.0)
+	_third_person_body.add_child(torso)
+
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.19
+	head_mesh.height = 0.38
+	head.mesh = head_mesh
+	head.material_override = skin_mat
+	head.position = Vector3(0.0, 1.68, 0.0)
+	_third_person_body.add_child(head)
+
+	var visor := MeshInstance3D.new()
+	var visor_mesh := BoxMesh.new()
+	visor_mesh.size = Vector3(0.27, 0.09, 0.035)
+	visor.mesh = visor_mesh
+	var visor_mat := StandardMaterial3D.new()
+	visor_mat.albedo_color = Color(0.08, 0.12, 0.14)
+	visor_mat.roughness = 0.22
+	visor_mat.metallic = 0.35
+	visor.material_override = visor_mat
+	visor.position = Vector3(0.0, 1.70, -0.185)
+	_third_person_body.add_child(visor)
+
+	var hip := MeshInstance3D.new()
+	var hip_mesh := BoxMesh.new()
+	hip_mesh.size = Vector3(0.56, 0.28, 0.30)
+	hip.mesh = hip_mesh
+	hip.material_override = suit_mat
+	hip.position = Vector3(0.0, 0.70, 0.0)
+	_third_person_body.add_child(hip)
+
+	for side in [-1.0, 1.0]:
+		var arm := MeshInstance3D.new()
+		var arm_mesh := BoxMesh.new()
+		arm_mesh.size = Vector3(0.16, 0.68, 0.16)
+		arm.mesh = arm_mesh
+		arm.material_override = suit_mat
+		arm.position = Vector3(side * 0.43, 1.08, 0.0)
+		_third_person_body.add_child(arm)
+
+		var forearm := MeshInstance3D.new()
+		var forearm_mesh := BoxMesh.new()
+		forearm_mesh.size = Vector3(0.14, 0.48, 0.14)
+		forearm.mesh = forearm_mesh
+		forearm.material_override = armor_mat
+		forearm.position = Vector3(side * 0.43, 0.62, -0.16)
+		forearm.rotation.x = deg_to_rad(-12.0)
+		_third_person_body.add_child(forearm)
+
+		var leg := MeshInstance3D.new()
+		var leg_mesh := BoxMesh.new()
+		leg_mesh.size = Vector3(0.22, 0.64, 0.24)
+		leg.mesh = leg_mesh
+		leg.material_override = suit_mat
+		leg.position = Vector3(side * 0.17, 0.32, 0.0)
+		_third_person_body.add_child(leg)
+
+		var boot := MeshInstance3D.new()
+		var boot_mesh := BoxMesh.new()
+		boot_mesh.size = Vector3(0.24, 0.16, 0.38)
+		boot.mesh = boot_mesh
+		boot.material_override = armor_mat
+		boot.position = Vector3(side * 0.17, 0.08, -0.07)
+		_third_person_body.add_child(boot)
+
+
 func _on_weapon_changed(weapon_idx: int) -> void:
 	_release_physgun()
 	_release_gravgun()
 	_awp_scoped = false
-	_viewmodel.visible = true
+	_viewmodel.visible = not _third_person
 	_viewmodel.set_weapon(weapon_idx)
 	SoundManager.play_ui("ui_click", 1.05)
 	_emit_weapon_ammo()
@@ -666,7 +763,7 @@ func _handle_secondary_press() -> void:
 				_fire_crossbow(true)
 		SandboxManager.Weapon.AWP:
 			_awp_scoped = not _awp_scoped
-			_viewmodel.visible = not _awp_scoped
+			_viewmodel.visible = not _third_person and not _awp_scoped
 			SandboxManager.notify("AWP scope " + ("ON" if _awp_scoped else "OFF"), "info")
 
 
