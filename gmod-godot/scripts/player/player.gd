@@ -39,6 +39,24 @@ var _capsule: CapsuleShape3D
 var _pitch: float = 0.0
 var _step_dist: float = 0.0
 var _third_person_body: Node3D
+var _third_person_torso: Node3D
+var _third_person_head: Node3D
+var _third_person_hip: Node3D
+var _third_person_left_eyebrow: MeshInstance3D
+var _third_person_right_eyebrow: MeshInstance3D
+var _third_person_left_eye: MeshInstance3D
+var _third_person_right_eye: MeshInstance3D
+var _third_person_left_arm_pivot_origin: float = 1.40
+var _third_person_right_arm_pivot_origin: float = 1.40
+var _third_person_left_leg_pivot_origin: float = 0.56
+var _third_person_right_leg_pivot_origin: float = 0.56
+var _third_person_left_arm: Node3D
+var _third_person_right_arm: Node3D
+var _third_person_left_leg: Node3D
+var _third_person_right_leg: Node3D
+var _third_person_phase: float = 0.0
+var _third_person_recoil: float = 0.0
+var _third_person_crouch_amount: float = 0.0
 
 # Physgun state
 var _phys_body: RigidBody3D = null
@@ -288,6 +306,7 @@ func _build_third_person_body() -> void:
 	torso.material_override = armor_mat
 	torso.position = Vector3(0.0, 1.12, 0.0)
 	_third_person_body.add_child(torso)
+	_third_person_torso = torso
 
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
@@ -297,18 +316,56 @@ func _build_third_person_body() -> void:
 	head.material_override = skin_mat
 	head.position = Vector3(0.0, 1.68, 0.0)
 	_third_person_body.add_child(head)
+	_third_person_head = head
 
-	var visor := MeshInstance3D.new()
-	var visor_mesh := BoxMesh.new()
-	visor_mesh.size = Vector3(0.27, 0.09, 0.035)
-	visor.mesh = visor_mesh
-	var visor_mat := StandardMaterial3D.new()
-	visor_mat.albedo_color = Color(0.08, 0.12, 0.14)
-	visor_mat.roughness = 0.22
-	visor_mat.metallic = 0.35
-	visor.material_override = visor_mat
-	visor.position = Vector3(0.0, 1.70, -0.185)
-	_third_person_body.add_child(visor)
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.albedo_color = Color(0.95, 0.95, 0.90)
+	eye_mat.roughness = 0.35
+	var pupil_mat := StandardMaterial3D.new()
+	pupil_mat.albedo_color = Color(0.025, 0.035, 0.04)
+	pupil_mat.roughness = 0.20
+	for side in [-1.0, 1.0]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.042
+		eye_mesh.height = 0.084
+		eye.mesh = eye_mesh
+		eye.material_override = eye_mat
+		eye.scale = Vector3(1.0, 1.0, 0.32)
+		eye.position = Vector3(side * 0.073, 0.025, -0.188)
+		head.add_child(eye)
+
+		var pupil := MeshInstance3D.new()
+		var pupil_mesh := SphereMesh.new()
+		pupil_mesh.radius = 0.014
+		pupil_mesh.height = 0.028
+		pupil.mesh = pupil_mesh
+		pupil.material_override = pupil_mat
+		pupil.scale = Vector3(1.0, 1.0, 0.45)
+		pupil.position = Vector3(side * 0.073, 0.025, -0.197)
+		head.add_child(pupil)
+
+		if side < 0.0:
+			_third_person_left_eye = eye
+		else:
+			_third_person_right_eye = eye
+
+	var brow_mat := StandardMaterial3D.new()
+	brow_mat.albedo_color = Color(0.12, 0.09, 0.07)
+	brow_mat.roughness = 0.90
+	for side in [-1.0, 1.0]:
+		var brow := MeshInstance3D.new()
+		var brow_mesh := BoxMesh.new()
+		brow_mesh.size = Vector3(0.075, 0.018, 0.018)
+		brow.mesh = brow_mesh
+		brow.material_override = brow_mat
+		brow.position = Vector3(side * 0.073, 0.115, -0.205)
+		brow.rotation.z = deg_to_rad(side * -8.0)
+		head.add_child(brow)
+		if side < 0.0:
+			_third_person_left_eyebrow = brow
+		else:
+			_third_person_right_eyebrow = brow
 
 	var hip := MeshInstance3D.new()
 	var hip_mesh := BoxMesh.new()
@@ -317,40 +374,57 @@ func _build_third_person_body() -> void:
 	hip.material_override = suit_mat
 	hip.position = Vector3(0.0, 0.70, 0.0)
 	_third_person_body.add_child(hip)
+	_third_person_hip = hip
 
 	for side in [-1.0, 1.0]:
+		var arm_pivot := Node3D.new()
+		arm_pivot.position = Vector3(side * 0.43, 1.40, 0.0)
+		_third_person_body.add_child(arm_pivot)
+
 		var arm := MeshInstance3D.new()
 		var arm_mesh := BoxMesh.new()
 		arm_mesh.size = Vector3(0.16, 0.68, 0.16)
 		arm.mesh = arm_mesh
 		arm.material_override = suit_mat
-		arm.position = Vector3(side * 0.43, 1.08, 0.0)
-		_third_person_body.add_child(arm)
+		arm.position = Vector3(0.0, -0.34, 0.0)
+		arm_pivot.add_child(arm)
 
 		var forearm := MeshInstance3D.new()
 		var forearm_mesh := BoxMesh.new()
 		forearm_mesh.size = Vector3(0.14, 0.48, 0.14)
 		forearm.mesh = forearm_mesh
 		forearm.material_override = armor_mat
-		forearm.position = Vector3(side * 0.43, 0.62, -0.16)
+		forearm.position = Vector3(0.0, -0.56, -0.16)
 		forearm.rotation.x = deg_to_rad(-12.0)
-		_third_person_body.add_child(forearm)
+		arm_pivot.add_child(forearm)
+		if side < 0.0:
+			_third_person_left_arm = arm_pivot
+		else:
+			_third_person_right_arm = arm_pivot
+
+		var leg_pivot := Node3D.new()
+		leg_pivot.position = Vector3(side * 0.17, 0.56, 0.0)
+		_third_person_body.add_child(leg_pivot)
 
 		var leg := MeshInstance3D.new()
 		var leg_mesh := BoxMesh.new()
 		leg_mesh.size = Vector3(0.22, 0.64, 0.24)
 		leg.mesh = leg_mesh
 		leg.material_override = suit_mat
-		leg.position = Vector3(side * 0.17, 0.32, 0.0)
-		_third_person_body.add_child(leg)
+		leg.position = Vector3(0.0, -0.32, 0.0)
+		leg_pivot.add_child(leg)
 
 		var boot := MeshInstance3D.new()
 		var boot_mesh := BoxMesh.new()
 		boot_mesh.size = Vector3(0.24, 0.16, 0.38)
 		boot.mesh = boot_mesh
 		boot.material_override = armor_mat
-		boot.position = Vector3(side * 0.17, 0.08, -0.07)
-		_third_person_body.add_child(boot)
+		boot.position = Vector3(0.0, -0.64, -0.07)
+		leg_pivot.add_child(boot)
+		if side < 0.0:
+			_third_person_left_leg = leg_pivot
+		else:
+			_third_person_right_leg = leg_pivot
 
 
 func _set_third_person_body_layer(layer: int) -> void:
@@ -364,6 +438,66 @@ func _set_visual_layer(node: Node, layer: int) -> void:
 		(node as VisualInstance3D).set_layer_mask(1 << (layer - 1))
 	for child in node.get_children():
 		_set_visual_layer(child, layer)
+
+
+func _update_third_person_animation(delta: float) -> void:
+	if _third_person_body == null:
+		return
+
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	var moving := horizontal_speed > 0.35 and (is_on_floor() or in_water or is_noclip)
+	_third_person_phase += delta * (7.0 if Input.is_action_pressed("sprint") else 5.0) * clampf(horizontal_speed / WALK_SPEED, 0.15, 1.8) if moving else delta * 2.0
+	_third_person_recoil = move_toward(_third_person_recoil, 0.0, delta * 5.5)
+	_third_person_crouch_amount = lerpf(_third_person_crouch_amount, 1.0 if is_crouching else 0.0, clampf(delta * 12.0, 0.0, 1.0))
+
+	var swing := sin(_third_person_phase) * (0.55 if moving else 0.08)
+	var opposite_swing := -swing
+	var crouch_amount := _third_person_crouch_amount
+	var airborne := not is_on_floor() and not is_noclip and not in_water
+
+	_third_person_torso.position.y = lerpf(_third_person_torso.position.y, 1.12 - crouch_amount * 0.22, clampf(delta * 10.0, 0.0, 1.0))
+	_third_person_head.position.y = lerpf(_third_person_head.position.y, 1.68 - crouch_amount * 0.22 + sin(_third_person_phase * 0.5) * 0.018 * float(moving), clampf(delta * 10.0, 0.0, 1.0))
+	_third_person_hip.position.y = lerpf(_third_person_hip.position.y, 0.70 - crouch_amount * 0.22, clampf(delta * 10.0, 0.0, 1.0))
+	_third_person_left_eyebrow.position.y = lerpf(_third_person_left_eyebrow.position.y, 0.115 - crouch_amount * 0.028, clampf(delta * 12.0, 0.0, 1.0))
+	_third_person_right_eyebrow.position.y = lerpf(_third_person_right_eyebrow.position.y, 0.115 - crouch_amount * 0.028, clampf(delta * 12.0, 0.0, 1.0))
+	_third_person_left_eyebrow.rotation.z = lerpf(_third_person_left_eyebrow.rotation.z, deg_to_rad(8.0 - crouch_amount * 18.0), clampf(delta * 12.0, 0.0, 1.0))
+	_third_person_right_eyebrow.rotation.z = lerpf(_third_person_right_eyebrow.rotation.z, deg_to_rad(-8.0 + crouch_amount * 18.0), clampf(delta * 12.0, 0.0, 1.0))
+	_third_person_left_arm.position.y = lerpf(_third_person_left_arm.position.y, _third_person_left_arm_pivot_origin - crouch_amount * 0.22, clampf(delta * 10.0, 0.0, 1.0))
+	_third_person_right_arm.position.y = lerpf(_third_person_right_arm.position.y, _third_person_right_arm_pivot_origin - crouch_amount * 0.22, clampf(delta * 10.0, 0.0, 1.0))
+	_third_person_left_leg.position.y = lerpf(_third_person_left_leg.position.y, _third_person_left_leg_pivot_origin - crouch_amount * 0.22, clampf(delta * 10.0, 0.0, 1.0))
+	_third_person_right_leg.position.y = lerpf(_third_person_right_leg.position.y, _third_person_right_leg_pivot_origin - crouch_amount * 0.22, clampf(delta * 10.0, 0.0, 1.0))
+
+	var left_leg_target: float = opposite_swing if moving else 0.0
+	var right_leg_target: float = swing if moving else 0.0
+	var left_arm_target: float = swing * 0.65
+	var right_arm_target: float = opposite_swing * 0.65
+
+	if airborne:
+		left_leg_target = 0.38
+		right_leg_target = -0.28
+		left_arm_target = -0.65
+		right_arm_target = -0.65
+	elif is_noclip:
+		left_arm_target = -0.20
+		right_arm_target = -0.20
+	else:
+		left_arm_target -= _third_person_recoil * 0.42
+		right_arm_target -= _third_person_recoil * 0.42
+
+	if crouch_amount > 0.0:
+		if moving:
+			left_leg_target = lerpf(left_leg_target, opposite_swing * 0.55, crouch_amount)
+			right_leg_target = lerpf(right_leg_target, swing * 0.55, crouch_amount)
+		else:
+			left_leg_target = lerpf(left_leg_target, -0.12, crouch_amount)
+			right_leg_target = lerpf(right_leg_target, 0.12, crouch_amount)
+		left_arm_target = lerpf(left_arm_target, -0.35 + swing * 0.15, crouch_amount)
+		right_arm_target = lerpf(right_arm_target, -0.35 + opposite_swing * 0.15, crouch_amount)
+
+	_third_person_left_leg.rotation.x = lerpf(_third_person_left_leg.rotation.x, left_leg_target, clampf(delta * 12.0, 0.0, 1.0))
+	_third_person_right_leg.rotation.x = lerpf(_third_person_right_leg.rotation.x, right_leg_target, clampf(delta * 12.0, 0.0, 1.0))
+	_third_person_left_arm.rotation.x = lerpf(_third_person_left_arm.rotation.x, left_arm_target, clampf(delta * 14.0, 0.0, 1.0))
+	_third_person_right_arm.rotation.x = lerpf(_third_person_right_arm.rotation.x, right_arm_target, clampf(delta * 14.0, 0.0, 1.0))
 
 
 func _on_weapon_changed(weapon_idx: int) -> void:
@@ -476,6 +610,9 @@ func _process(delta: float) -> void:
 	if _awp_scoped and SandboxManager.current_weapon == SandboxManager.Weapon.AWP:
 		target_fov = 18.0
 	_camera.fov = lerpf(_camera.fov, target_fov, delta * 10.0)
+	_update_third_person_animation(delta)
+	if not ui_open and Input.is_action_just_pressed("primary_fire"):
+		_third_person_recoil = 1.0
 	if _third_person:
 		var origin := _head.global_position
 		var forward := -_head.global_basis.z.normalized()
