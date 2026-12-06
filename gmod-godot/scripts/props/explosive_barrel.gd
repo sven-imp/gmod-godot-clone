@@ -89,12 +89,10 @@ func _spawn_explosion_vfx(pos: Vector3) -> void:
 	sm.radius = 1.0
 	sm.height = 2.0
 	sphere.mesh = sm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.55, 0.12, 0.9)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.45, 0.08)
-	mat.emission_energy_multiplier = 4.5
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/explosion.gdshader")
+	mat.set_shader_parameter("time_seed", randf_range(0.0, 10.0))
+	mat.set_shader_parameter("progress", 0.0)
 	sphere.material_override = mat
 	vfx.add_child(sphere)
 
@@ -107,7 +105,6 @@ func _spawn_explosion_vfx(pos: Vector3) -> void:
 	var tw := vfx.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(sphere, "scale", Vector3.ONE * 5.2, 0.38).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.42)
-	tw.tween_property(mat, "emission_energy_multiplier", 0.0, 0.42)
+	tw.tween_property(mat, "shader_parameter/progress", 1.0, 0.42).set_ease(Tween.EASE_IN)
 	tw.tween_property(light, "light_energy", 0.0, 0.4)
 	tw.chain().tween_callback(vfx.queue_free)

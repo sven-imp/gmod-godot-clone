@@ -10,6 +10,9 @@ var is_frozen: bool = false
 var max_health: float = 120.0
 var _attack_cd: float = 0.0
 var _ragdoll_spawned: bool = false
+var _walk_phase: float = 0.0
+var _arms: Array[MeshInstance3D] = []
+var _legs: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
@@ -25,7 +28,7 @@ func _ready() -> void:
 	body.position = Vector3(0, 0.82, 0)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/npc_skin.gdshader")
-	mat.set_shader_parameter("base_color", Color(0.42, 0.48, 0.26))
+	mat.set_shader_parameter("base_color", Color(0.38, 0.45, 0.22))
 	mat.set_shader_parameter("bump_strength", 0.65)
 	body.material_override = mat
 	add_child(body)
@@ -46,7 +49,7 @@ func _ready() -> void:
 	headcrab.mesh = crab_mesh
 	headcrab.position = Vector3(0, 1.72, -0.16)
 	var crab_mat := StandardMaterial3D.new()
-	crab_mat.albedo_color = Color(0.72, 0.55, 0.28)
+	crab_mat.albedo_color = Color(0.68, 0.50, 0.28)
 	crab_mat.roughness = 0.72
 	headcrab.material_override = crab_mat
 	add_child(headcrab)
@@ -61,6 +64,17 @@ func _ready() -> void:
 		arm.rotation_degrees.z = side * 18.0
 		arm.material_override = mat
 		add_child(arm)
+		_arms.append(arm)
+
+		var leg := MeshInstance3D.new()
+		var leg_mesh := CapsuleMesh.new()
+		leg_mesh.radius = 0.070
+		leg_mesh.height = 0.38
+		leg.mesh = leg_mesh
+		leg.position = Vector3(side * 0.11, 0.28, 0)
+		leg.material_override = mat
+		add_child(leg)
+		_legs.append(leg)
 
 	var col := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -84,6 +98,12 @@ func _physics_process(delta: float) -> void:
 	var to_player := player.global_position - global_position
 	to_player.y = 0.0
 	if to_player.length_squared() > 0.01:
+		_walk_phase += delta * 5.5
+		var swing := sin(_walk_phase) * 0.34
+		for i in _legs.size():
+			_legs[i].rotation.x = swing if i == 0 else -swing
+		for i in _arms.size():
+			_arms[i].rotation.x = -swing * 0.35 if i == 0 else swing * 0.35
 		velocity.x = move_toward(velocity.x, to_player.normalized().x * 2.0, delta * 3.0)
 		velocity.z = move_toward(velocity.z, to_player.normalized().z * 2.0, delta * 3.0)
 		look_at(global_position + to_player, Vector3.UP)
