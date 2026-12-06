@@ -89,6 +89,7 @@ const PROP_CATALOG := [
 	{"id": "wall_lamp", "name": "Wall Lamp", "category": "Furniture", "color": Color(0.92, 0.82, 0.48), "desc": "Directional wall light"},
 	# Fun & Physics
 	{"id": "bouncy_ball", "name": "Bouncy Ball", "category": "Fun & Physics", "color": Color(0.22, 0.88, 0.35), "desc": "Super bouncy! Press E to eat (+5 HP)"},
+	{"id": "melon", "name": "Melon", "category": "Fun & Physics", "color": Color(0.22, 0.48, 0.22), "desc": "Juicy melon! Press E to eat (+10 HP)"},
 	{"id": "wheel", "name": "Tire / Wheel", "category": "Fun & Physics", "color": Color(0.18, 0.18, 0.20), "desc": "Heavy rubber wheel"},
 	{"id": "sawblade", "name": "Sawblade", "category": "Fun & Physics", "color": Color(0.75, 0.78, 0.82), "desc": "Ravenholm circular blade"},
 	{"id": "companion_cube", "name": "Weighted Cube", "category": "Fun & Physics", "color": Color(0.78, 0.56, 0.74), "desc": "Aperture storage cube"},

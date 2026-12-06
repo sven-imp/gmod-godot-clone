@@ -65,6 +65,7 @@ func _build_ui() -> void:
 
 	_add_action(box, "Spawn Headcrab Zombie", func(): SandboxManager.spawn_requested.emit("npc_headcrab_zombie"))
 	_add_action(box, "Spawn Rebel Ragdoll", func(): SandboxManager.spawn_requested.emit("ragdoll_melon"))
+	_add_action(box, "Spawn Melon", func(): SandboxManager.spawn_requested.emit("melon"))
 	_add_action(box, "Unfreeze All Props", func(): SandboxManager.unfreeze_all())
 	_add_action(box, "Remove All Constraints", func(): SandboxManager.remove_all_constraints())
 	_add_action(box, "Cleanup Everything", func(): SandboxManager.cleanup_all())

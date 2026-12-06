@@ -39,6 +39,8 @@ static func _create_prop_node(prop_id: String) -> PropBase:
 			rb = GasCan.new()
 		"bouncy_ball":
 			rb = BouncyBall.new()
+		"melon":
+			rb = Melon.new()
 		_:
 			rb = PropBase.new()
 
@@ -101,6 +103,11 @@ static func _create_prop_node(prop_id: String) -> PropBase:
 		"bouncy_ball":
 			rb.mass = 3.5
 			_build_bouncy_ball(rb)
+		"melon":
+			rb.mass = 2.4
+			rb.max_health = 18.0
+			rb.breakable_wood = false
+			_build_melon(rb)
 		"gas_can":
 			rb.mass = 9.0
 			rb.flammable = true
@@ -302,6 +309,43 @@ static func _build_bouncy_ball(rb: PropBase) -> void:
 	var cs := CollisionShape3D.new()
 	var ss := SphereShape3D.new()
 	ss.radius = 0.28
+	cs.shape = ss
+	rb.add_child(cs)
+
+
+static func _build_melon(rb: PropBase) -> void:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.34
+	sm.height = 0.68
+	mi.mesh = sm
+	mi.material_override = TextureFactory.make_pbr_surface(
+		Color(0.18, 0.48, 0.20),
+		"knurled",
+		0.82,
+		0.05,
+		Vector2(3, 2),
+		0.35,
+		0.72
+	)
+	rb.add_child(mi)
+
+	var stripe_mat := StandardMaterial3D.new()
+	stripe_mat.albedo_color = Color(0.28, 0.58, 0.24)
+	for angle in [-0.16, 0.16]:
+		var stripe := MeshInstance3D.new()
+		var stripe_mesh := TorusMesh.new()
+		stripe_mesh.inner_radius = 0.315
+		stripe_mesh.outer_radius = 0.325
+		stripe.mesh = stripe_mesh
+		stripe.material_override = stripe_mat
+		stripe.rotation.z = angle
+		stripe.scale = Vector3(1.0, 1.08, 1.0)
+		rb.add_child(stripe)
+
+	var cs := CollisionShape3D.new()
+	var ss := SphereShape3D.new()
+	ss.radius = 0.34
 	cs.shape = ss
 	rb.add_child(cs)
 
