@@ -98,6 +98,36 @@ func make_grass_shader_material(uv_scale: Vector2 = Vector2(48, 48)) -> ShaderMa
 	return mat
 
 
+func make_weapon_shader_material(
+	albedo: Color,
+	accent: Color,
+	roughness: float = 0.45,
+	metallic: float = 0.5,
+	emission_strength: float = 0.0,
+	alpha: float = 1.0,
+	wear_strength: float = 0.25
+) -> ShaderMaterial:
+	var key := "weapon_%.3f_%.3f_%.3f_%.3f_%.3f_%.3f" % [
+		albedo.r, albedo.g, albedo.b,
+		roughness, metallic, emission_strength
+	]
+	if _materials.has(key):
+		return (_materials[key] as ShaderMaterial).duplicate() as ShaderMaterial
+
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/weapon_viewmodel.gdshader")
+	mat.set_shader_parameter("base_color", albedo)
+	mat.set_shader_parameter("accent_color", accent)
+	mat.set_shader_parameter("roughness", roughness)
+	mat.set_shader_parameter("metallic", metallic)
+	mat.set_shader_parameter("emission_strength", emission_strength)
+	mat.set_shader_parameter("wear_strength", wear_strength)
+	mat.set_shader_parameter("base_color", Color(albedo.r, albedo.g, albedo.b, alpha))
+
+	_materials[key] = mat
+	return mat.duplicate() as ShaderMaterial
+
+
 func _get_bundle(tex_name: String) -> Dictionary:
 	if _bundles.has(tex_name):
 		return _bundles[tex_name]
