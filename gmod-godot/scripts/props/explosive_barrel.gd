@@ -10,12 +10,12 @@ func _ready() -> void:
 	max_health = 35.0
 	flammable = true
 	super._ready()
-	body_entered.connect(_on_barrel_impact)
 
 
-func _on_barrel_impact(_body: Node) -> void:
-	if _last_speed > 10.5 and not _exploded:
-		take_damage((_last_speed - 9.0) * 8.0)
+func _get_impact_damage(speed: float) -> float:
+	if speed <= 10.5:
+		return 0.0
+	return (speed - 9.0) * 8.0
 
 
 func take_damage(amount: float, _hit_pos: Vector3 = Vector3.ZERO) -> void:

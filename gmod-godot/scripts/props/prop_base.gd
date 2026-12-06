@@ -6,6 +6,8 @@ extends RigidBody3D
 @export var prop_id: String = "prop"
 @export var prop_name: String = "Physics Prop"
 @export var max_health: float = 100.0
+@export var impact_damage_threshold: float = 5.0
+@export var impact_damage_multiplier: float = 2.5
 @export var flammable: bool = false
 @export var buoyancy: float = 1.15
 @export var breakable_wood: bool = false
@@ -22,6 +24,7 @@ var _base_colors: Array[Color] = []
 var _fire_light: OmniLight3D = null
 var _fire_mesh: MeshInstance3D = null
 var _impact_cooldown: float = 0.0
+var _impact_damage_cooldown: float = 0.0
 var _wake_cooldown: float = 0.0
 var _last_speed: float = 0.0
 
@@ -63,6 +66,8 @@ func _collect_meshes(node: Node) -> void:
 func _physics_process(delta: float) -> void:
 	if _impact_cooldown > 0.0:
 		_impact_cooldown -= delta
+	if _impact_damage_cooldown > 0.0:
+		_impact_damage_cooldown -= delta
 	if _wake_cooldown > 0.0:
 		_wake_cooldown -= delta
 
@@ -169,6 +174,12 @@ func take_damage(amount: float, _hit_pos: Vector3 = Vector3.ZERO) -> void:
 		_break_into_debris()
 
 
+func _get_impact_damage(speed: float) -> float:
+	if speed <= impact_damage_threshold:
+		return 0.0
+	return (speed - impact_damage_threshold) * impact_damage_multiplier
+
+
 func _break_into_debris() -> void:
 	var root := get_tree().current_scene
 	if not root:
@@ -217,6 +228,11 @@ func _break_into_debris() -> void:
 
 
 func _on_body_entered(body: Node) -> void:
+	var impact_damage := _get_impact_damage(_last_speed)
+	if _impact_damage_cooldown <= 0.0 and impact_damage > 0.0:
+		_impact_damage_cooldown = 0.25
+		take_damage(impact_damage)
+
 	if prop_id == "sawblade" and _impact_cooldown <= 0.0 and _last_speed > 2.0:
 		_impact_cooldown = 0.12
 		if body is GModPlayer:
