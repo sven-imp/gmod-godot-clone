@@ -59,6 +59,7 @@ var _dup_color: Color = Color.WHITE
 
 # SMG cooldown
 var _smg_cd: float = 0.0
+var _shotgun_cd: float = 0.0
 var _crowbar_cd: float = 0.0
 var _last_thruster_sfx: bool = false
 var _is_underwater: bool = false
@@ -221,12 +222,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			SandboxManager.set_weapon(SandboxManager.Weapon.CROWBAR)
 		elif Input.is_action_just_pressed("weapon_5"):
 			SandboxManager.set_weapon(SandboxManager.Weapon.SMG)
+		elif Input.is_action_just_pressed("weapon_6"):
+			SandboxManager.set_weapon(SandboxManager.Weapon.SHOTGUN)
 
 
 func _process(delta: float) -> void:
 	_camera.fov = lerpf(_camera.fov, SandboxManager.camera_fov, delta * 10.0)
 	if _smg_cd > 0.0:
 		_smg_cd -= delta
+	if _shotgun_cd > 0.0:
+		_shotgun_cd -= delta
 	if _crowbar_cd > 0.0:
 		_crowbar_cd -= delta
 
@@ -460,6 +465,9 @@ func _handle_primary_press() -> void:
 		SandboxManager.Weapon.SMG:
 			if _smg_cd <= 0.0:
 				_fire_smg()
+		SandboxManager.Weapon.SHOTGUN:
+			if _shotgun_cd <= 0.0:
+				_fire_shotgun()
 
 
 func _handle_secondary_press() -> void:
@@ -827,8 +835,11 @@ func _swing_crowbar() -> void:
 	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.CROWBAR)
 	SoundManager.play_ui("crowbar_swing", randf_range(0.92, 1.08), -3.0)
 
-	var hit := _raycast(2.9, 1 | 4 | 8)
+	var hit := _raycast(2.9, 1 | 4 | 8 | 16)
 	if hit.is_empty():
+		return
+	var hit_liquid := _spawn_liquid_hit(hit, 0.9)
+	if hit_liquid:
 		return
 	SoundManager.play_3d("crowbar_hit", hit.position, randf_range(0.9, 1.12), -2.0)
 	_spawn_impact_spark(hit.position, Color(1.0, 0.85, 0.45))
@@ -849,8 +860,10 @@ func _fire_smg() -> void:
 	_pitch = clampf(_pitch + 0.012, -1.52, 1.52)
 	_head.rotation.x = _pitch
 
-	var hit := _raycast(95.0, 1 | 4 | 8)
+	var hit := _raycast(95.0, 1 | 4 | 8 | 16)
 	if hit.is_empty():
+		return
+	if _spawn_liquid_hit(hit, 0.55):
 		return
 	var muzzle := _viewmodel.get_muzzle_world_pos(SandboxManager.Weapon.SMG)
 	_spawn_tracer(muzzle, hit.position, Color(1.0, 0.85, 0.45))
@@ -864,6 +877,37 @@ func _fire_smg() -> void:
 			rb.apply_impulse((-_camera.global_basis.z.normalized()) * 135.0, hit.position - rb.global_position)
 		if rb.has_method("take_damage"):
 			rb.take_damage(18.0, hit.position)
+
+
+func _fire_shotgun() -> void:
+	_shotgun_cd = 0.75
+	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.SHOTGUN)
+	SoundManager.play_3d("smg_fire", _camera.global_position, 0.72, 1.0)
+	_pitch = clampf(_pitch + 0.028, -1.52, 1.52)
+	_head.rotation.x = _pitch
+
+	var forward := -_camera.global_basis.z.normalized()
+	var right := _camera.global_basis.x.normalized()
+	var up := _camera.global_basis.y.normalized()
+	var muzzle := _camera.global_position
+
+	for pellet in range(8):
+		var spread := Vector2(randf_range(-0.045, 0.045), randf_range(-0.045, 0.045))
+		var direction := (forward + right * spread.x + up * spread.y).normalized()
+		var origin := _camera.global_position
+		var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 55.0, 1 | 4 | 8 | 16)
+		query.exclude = [get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if hit.is_empty():
+			continue
+		_spawn_liquid_hit(hit, 0.85)
+		_spawn_tracer(muzzle, hit.position, Color(1.0, 0.72, 0.28))
+		var col = hit.collider
+		if col is RigidBody3D:
+			var rb := col as RigidBody3D
+			rb.apply_impulse(direction * 65.0, hit.position - rb.global_position)
+			if rb.has_method("take_damage"):
+				rb.take_damage(10.0, hit.position)
 
 
 # --- SPAWNING & VFX ---
@@ -925,6 +969,22 @@ func _spawn_tracer(from_pt: Vector3, to_pt: Vector3, col: Color) -> void:
 	var tw := mi.create_tween()
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.09)
 	tw.tween_callback(mi.queue_free)
+
+
+func _spawn_liquid_hit(hit: Dictionary, intensity: float) -> bool:
+	if hit.is_empty():
+		return false
+	var collider = hit.get("collider")
+	if not collider is Node:
+		return false
+	var node := collider as Node
+	if not node.is_in_group("water_surface"):
+		return false
+	var pos: Vector3 = hit.position
+	pos.y = GmConstruct.WATER_LEVEL
+	WaterSplashFX.spawn_splash(get_tree().current_scene, pos, intensity)
+	SoundManager.play_3d("step_water", pos, randf_range(0.86, 1.12), clampf(-5.0 + intensity * 4.0, -8.0, 2.0))
+	return true
 
 
 func _spawn_impact_spark(pos: Vector3, col: Color) -> void:
