@@ -71,6 +71,7 @@ var _grenade_cd: float = 0.0
 var _pistol_cd: float = 0.0
 var _revolver_cd: float = 0.0
 var _awp_cd: float = 0.0
+var _awp_scoped: bool = false
 var _rocket_projectiles: Array[Dictionary] = []
 var _grenade_projectiles: Array[Dictionary] = []
 var _bullet_mark_texture: Texture2D
@@ -221,6 +222,8 @@ func is_flashlight_enabled() -> bool:
 func _on_weapon_changed(weapon_idx: int) -> void:
 	_release_physgun()
 	_release_gravgun()
+	_awp_scoped = false
+	_viewmodel.visible = true
 	_viewmodel.set_weapon(weapon_idx)
 	SoundManager.play_ui("ui_click", 1.05)
 	_emit_weapon_ammo()
@@ -310,7 +313,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	_camera.fov = lerpf(_camera.fov, SandboxManager.camera_fov, delta * 10.0)
+	var target_fov := SandboxManager.camera_fov
+	if _awp_scoped and SandboxManager.current_weapon == SandboxManager.Weapon.AWP:
+		target_fov = 18.0
+	_camera.fov = lerpf(_camera.fov, target_fov, delta * 10.0)
 	if _smg_cd > 0.0:
 		_smg_cd -= delta
 	if _shotgun_cd > 0.0:
@@ -626,6 +632,10 @@ func _handle_secondary_press() -> void:
 		SandboxManager.Weapon.CROSSBOW:
 			if _crossbow_cd <= 0.0:
 				_fire_crossbow(true)
+		SandboxManager.Weapon.AWP:
+			_awp_scoped = not _awp_scoped
+			_viewmodel.visible = not _awp_scoped
+			SandboxManager.notify("AWP scope " + ("ON" if _awp_scoped else "OFF"), "info")
 
 
 func _handle_reload() -> void:
@@ -1563,7 +1573,7 @@ func _get_prop_label(prop_id: String) -> String:
 func _explode_at(origin: Vector3, radius: float, damage: float) -> void:
 	_spawn_custom_explosion_vfx(origin, radius)
 	_spawn_impact_spark(origin, Color(1.0, 0.38, 0.12))
-	SoundManager.play_3d("barrel_explode", origin, randf_range(0.92, 1.08), 0.0)
+	SoundManager.play_3d("explosion", origin, randf_range(0.92, 1.08), 0.0, radius * 12.0)
 	for node in get_tree().get_nodes_in_group("physics_props"):
 		if not is_instance_valid(node) or not node is Node3D:
 			continue
@@ -1622,8 +1632,9 @@ func _spawn_tracer(from_pt: Vector3, to_pt: Vector3, col: Color, width: float = 
 		return
 	var mi := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.014
-	cyl.bottom_radius = 0.014
+	var tracer_radius := 0.018 * (0.65 + width)
+	cyl.top_radius = tracer_radius
+	cyl.bottom_radius = tracer_radius
 	cyl.height = dist
 	mi.mesh = cyl
 	var mat := ShaderMaterial.new()
@@ -1635,10 +1646,7 @@ func _spawn_tracer(from_pt: Vector3, to_pt: Vector3, col: Color, width: float = 
 	root.add_child(mi)
 	mi.global_position = (from_pt + to_pt) * 0.5
 	var up := diff / dist
-	var ref := Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT
-	var x := up.cross(ref).normalized()
-	var z := x.cross(up).normalized()
-	mi.global_basis = Basis(x, up, z)
+	mi.quaternion = Quaternion(Vector3.UP, up)
 
 	var tw := mi.create_tween()
 	tw.set_parallel(true)
