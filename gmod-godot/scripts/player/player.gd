@@ -1155,8 +1155,6 @@ func _fire_awp() -> void:
 	_awp_cd = 1.45
 	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.AWP)
 	SoundManager.play_3d("smg_fire", _camera.global_position, 0.42, 4.0)
-	_pitch = clampf(_pitch + 0.085, -1.52, 1.52)
-	_head.rotation.x = _pitch
 	var hit := _raycast(300.0, 1 | 4 | 8 | 16)
 	if hit.is_empty():
 		return
