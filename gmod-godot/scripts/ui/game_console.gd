@@ -164,7 +164,7 @@ func _execute(command_line: String) -> String:
 			return "No player"
 		"map", "changelevel":
 			if parts.size() < 2:
-				return "Usage: map <gm_construct|gm_flatgrass>"
+					return "Usage: map <gm_construct|gm_flatgrass|gm_bigcity>"
 			var map_id := str(parts[1]).to_lower()
 			if not SandboxManager.MAP_NAMES.has(map_id):
 				return "Unknown map: " + map_id

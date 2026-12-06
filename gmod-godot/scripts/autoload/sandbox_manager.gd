@@ -105,6 +105,7 @@ var current_map: String = "gm_construct"
 const MAP_NAMES := {
 	"gm_construct": "gm_construct",
 	"gm_flatgrass": "gm_flatgrass",
+	"gm_bigcity": "gm_bigcity",
 }
 var current_tool: int = ToolMode.WELD
 var thruster_force: float = 38.0
@@ -338,7 +339,7 @@ func execute_console_command(command_line: String) -> String:
 	var command := str(parts[0]).to_lower()
 	match command:
 		"help", "?":
-			return "Commands: help, clear, god [0|1], noclip [0|1], thirdperson [0|1], gravity <0-4>, sv_gravity <0-4>, fov <65-110>, sensitivity <0.5-6>, heal [amount], hp <0-100>, armor <0-100>, cleanup, unfreeze, undo, map <gm_construct|gm_flatgrass>, quit"
+			return "Commands: help, clear, god [0|1], noclip [0|1], thirdperson [0|1], gravity <0-4>, sv_gravity <0-4>, fov <65-110>, sensitivity <0.5-6>, heal [amount], hp <0-100>, armor <0-100>, cleanup, unfreeze, undo, map <gm_construct|gm_flatgrass|gm_bigcity>, quit"
 		"clear":
 			return "__CLEAR__"
 		"god", "godmode":

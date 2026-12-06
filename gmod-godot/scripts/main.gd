@@ -16,6 +16,9 @@ func _ready() -> void:
 		"gm_flatgrass":
 			world = GmFlatgrass.new()
 			world.name = "GmFlatgrass"
+		"gm_bigcity":
+			world = GmBigCity.new()
+			world.name = "GmBigCity"
 		_:
 			world = GmConstruct.new()
 			world.name = "GmConstruct"
@@ -51,4 +54,4 @@ func _ready() -> void:
 	add_child(game_console)
 	game_console.bind_player(player)
 
-	SandboxManager.notify("Welcome to gm_construct! Press Q for Spawnmenu.", "info")
+	SandboxManager.notify("Welcome to %s! Press Q for Spawnmenu." % SandboxManager.current_map, "info")
