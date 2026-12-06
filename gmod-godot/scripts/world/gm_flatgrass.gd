@@ -10,7 +10,7 @@ var constraints_container: Node3D
 func _ready() -> void:
 	_setup_environment()
 
-	var grass := TextureFactory.make_material("grass", Vector2(48, 48), 0.95)
+	var grass := TextureFactory.make_grass_shader_material(Vector2(48, 48))
 	var concrete := TextureFactory.make_material("concrete", Vector2(8, 8), 0.88)
 	_make_static_box(Vector3(180, 2, 180), Vector3(0, -1, 0), grass)
 	_make_static_box(Vector3(180, 12, 2), Vector3(0, 5, -90), grass)

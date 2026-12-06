@@ -324,3 +324,51 @@ func reset_session_state() -> void:
 	active_thrusters.clear()
 	thrusters_firing = false
 	gravity_scale = 1.0
+
+
+func execute_console_command(command_line: String) -> String:
+	var parts := command_line.strip_edges().split(" ", false)
+	if parts.is_empty():
+		return ""
+
+	var command := str(parts[0]).to_lower()
+	match command:
+		"help", "?":
+			return "Commands: help, clear, god [0|1], noclip [0|1], gravity <0-4>, sv_gravity <0-4>, fov <65-110>, sensitivity <0.5-6>, heal [amount], hp <0-100>, armor <0-100>, cleanup, unfreeze, undo, map <gm_construct|gm_flatgrass>, quit"
+		"clear":
+			return "__CLEAR__"
+		"god", "godmode":
+			var enabled := not godmode
+			if parts.size() > 1:
+				enabled = parts[1].to_int() != 0
+			godmode = enabled
+			notify("God mode " + ("ON" if enabled else "OFF"), "info")
+			return "God mode " + ("ON" if enabled else "OFF")
+		"gravity", "sv_gravity":
+			if parts.size() < 2:
+				return "Current gravity: %.2fx" % gravity_scale
+			set_gravity_scale(parts[1].to_float())
+			return "Gravity set to %.2fx" % gravity_scale
+		"fov":
+			if parts.size() < 2:
+				return "Current FOV: %.0f" % camera_fov
+			camera_fov = clampf(parts[1].to_float(), 65.0, 110.0)
+			return "FOV set to %.0f" % camera_fov
+		"sensitivity":
+			if parts.size() < 2:
+				return "Current sensitivity: %.1f" % (mouse_sensitivity * 1000.0)
+			mouse_sensitivity = clampf(parts[1].to_float(), 0.5, 6.0) * 0.001
+			return "Sensitivity set to %.1f" % (mouse_sensitivity * 1000.0)
+		"cleanup":
+			cleanup_all()
+			return "Cleaned up everything"
+		"unfreeze":
+			unfreeze_all()
+			return "Unfroze props"
+		"undo":
+			return "Undone last action" if undo_last() else "Nothing to undo"
+		"quit", "exit":
+			get_tree().quit()
+			return ""
+		_:
+			return "Unknown command: " + command + " (type help)"

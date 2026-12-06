@@ -115,7 +115,7 @@ func _make_static_box(
 
 
 func _build_terrain_and_plaza() -> void:
-	var grass_mat := TextureFactory.make_material("grass", Vector2(48, 48), 0.95)
+	var grass_mat := TextureFactory.make_grass_shader_material(Vector2(48, 48))
 	var conc_mat := TextureFactory.make_material("concrete", Vector2(8, 8), 0.88)
 	var conc_trim := TextureFactory.make_material("concrete_dark", Vector2(12, 1), 0.9)
 	var wall_mat := TextureFactory.make_material("concrete_clean", Vector2(30, 3), 0.9)
