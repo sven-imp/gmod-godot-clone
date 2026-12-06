@@ -1891,18 +1891,7 @@ func _fire_grenade() -> void:
 	var root := get_tree().current_scene
 	if not root:
 		return
-	var grenade := Node3D.new()
-	var body := MeshInstance3D.new()
-	var body_mesh := SphereMesh.new()
-	body_mesh.radius = 0.11
-	body_mesh.height = 0.22
-	body.mesh = body_mesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.24, 0.38, 0.20)
-	mat.metallic = 0.28
-	mat.roughness = 0.58
-	body.material_override = mat
-	grenade.add_child(body)
+	var grenade := _create_grenade_world_model(false)
 	root.add_child(grenade)
 
 	var direction := (-_camera.global_basis.z + Vector3.UP * 0.22).normalized()
@@ -1924,36 +1913,7 @@ func _fire_smoke_grenade() -> void:
 	var root := get_tree().current_scene
 	if not root:
 		return
-	var grenade := Node3D.new()
-	var body := MeshInstance3D.new()
-	var body_mesh := CylinderMesh.new()
-	body_mesh.top_radius = 0.105
-	body_mesh.bottom_radius = 0.105
-	body_mesh.height = 0.24
-	body_mesh.radial_segments = 16
-	body.mesh = body_mesh
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.30, 0.39, 0.22)
-	body_mat.metallic = 0.24
-	body_mat.roughness = 0.58
-	body.material_override = body_mat
-	grenade.add_child(body)
-
-	var band := MeshInstance3D.new()
-	var band_mesh := CylinderMesh.new()
-	band_mesh.top_radius = 0.108
-	band_mesh.bottom_radius = 0.108
-	band_mesh.height = 0.045
-	band_mesh.radial_segments = 16
-	band.mesh = band_mesh
-	band.position.y = -0.035
-	var band_mat := StandardMaterial3D.new()
-	band_mat.albedo_color = Color(0.78, 0.68, 0.26)
-	band_mat.metallic = 0.48
-	band_mat.roughness = 0.4
-	band.material_override = band_mat
-	grenade.add_child(band)
-
+	var grenade := _create_grenade_world_model(true)
 	root.add_child(grenade)
 	var direction := (-_camera.global_basis.z + Vector3.UP * 0.24).normalized()
 	grenade.global_position = _camera.global_position + direction * 0.8
@@ -1962,6 +1922,102 @@ func _fire_smoke_grenade() -> void:
 		"velocity": direction * 18.0,
 		"lifetime": 2.2,
 	})
+
+
+func _create_grenade_world_model(smoke: bool) -> Node3D:
+	var grenade := Node3D.new()
+
+	var body_mat := StandardMaterial3D.new()
+	body_mat.albedo_color = Color(0.30, 0.39, 0.22) if smoke else Color(0.24, 0.38, 0.20)
+	body_mat.metallic = 0.24
+	body_mat.roughness = 0.58
+
+	var steel_mat := StandardMaterial3D.new()
+	steel_mat.albedo_color = Color(0.42, 0.44, 0.39)
+	steel_mat.metallic = 0.62
+	steel_mat.roughness = 0.38
+
+	var brass_mat := StandardMaterial3D.new()
+	brass_mat.albedo_color = Color(0.78, 0.68, 0.26)
+	brass_mat.metallic = 0.48
+	brass_mat.roughness = 0.38
+
+	var body := MeshInstance3D.new()
+	var body_mesh := CylinderMesh.new()
+	body_mesh.top_radius = 0.105
+	body_mesh.bottom_radius = 0.105
+	body_mesh.height = 0.24 if smoke else 0.22
+	body_mesh.radial_segments = 16
+	body.mesh = body_mesh
+	body.material_override = body_mat
+	grenade.add_child(body)
+
+	var top := MeshInstance3D.new()
+	var top_mesh := CylinderMesh.new()
+	top_mesh.top_radius = 0.082
+	top_mesh.bottom_radius = 0.082
+	top_mesh.height = 0.018
+	top_mesh.radial_segments = 16
+	top.mesh = top_mesh
+	top.position.y = 0.129 if smoke else 0.119
+	top.material_override = brass_mat if smoke else steel_mat
+	grenade.add_child(top)
+
+	var bottom := MeshInstance3D.new()
+	var bottom_mesh := CylinderMesh.new()
+	bottom_mesh.top_radius = 0.098
+	bottom_mesh.bottom_radius = 0.098
+	bottom_mesh.height = 0.018
+	bottom_mesh.radial_segments = 16
+	bottom.mesh = bottom_mesh
+	bottom.position.y = -0.129 if smoke else -0.119
+	bottom.material_override = steel_mat
+	grenade.add_child(bottom)
+
+	for i in range(8):
+		var rib := MeshInstance3D.new()
+		var rib_mesh := BoxMesh.new()
+		rib_mesh.size = Vector3(0.012, 0.19 if not smoke else 0.21, 0.018)
+		rib.mesh = rib_mesh
+		var angle := float(i) / 8.0 * TAU
+		rib.position = Vector3(cos(angle) * 0.106, 0.0, sin(angle) * 0.106)
+		rib.rotation.y = angle
+		rib.material_override = steel_mat
+		grenade.add_child(rib)
+
+	var fuze := MeshInstance3D.new()
+	var fuze_mesh := CylinderMesh.new()
+	fuze_mesh.top_radius = 0.055
+	fuze_mesh.bottom_radius = 0.055
+	fuze_mesh.height = 0.038
+	fuze_mesh.radial_segments = 12
+	fuze.mesh = fuze_mesh
+	fuze.position = Vector3(0.0, 0.148 if smoke else 0.138, 0.0)
+	fuze.material_override = steel_mat
+	grenade.add_child(fuze)
+
+	var lever := MeshInstance3D.new()
+	var lever_mesh := BoxMesh.new()
+	lever_mesh.size = Vector3(0.075, 0.018, 0.112)
+	lever.mesh = lever_mesh
+	lever.position = Vector3(0.0, 0.158 if smoke else 0.148, -0.058)
+	lever.rotation.x = deg_to_rad(-8.0)
+	lever.material_override = steel_mat
+	grenade.add_child(lever)
+
+	var pin := MeshInstance3D.new()
+	var pin_mesh := TorusMesh.new()
+	pin_mesh.inner_radius = 0.018
+	pin_mesh.outer_radius = 0.027
+	pin_mesh.rings = 8
+	pin_mesh.ring_segments = 12
+	pin.mesh = pin_mesh
+	pin.position = Vector3(0.0, 0.175 if smoke else 0.165, -0.095)
+	pin.rotation.x = deg_to_rad(90.0)
+	pin.material_override = brass_mat
+	grenade.add_child(pin)
+
+	return grenade
 
 
 func _update_rocket_projectiles(delta: float) -> void:
