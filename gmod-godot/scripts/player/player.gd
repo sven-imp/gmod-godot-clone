@@ -144,6 +144,7 @@ func _ready() -> void:
 	_camera.far = 400.0
 	_camera.near = 0.01
 	_camera.set_cull_mask_value(3, false)
+	_camera.make_current()
 	_head.add_child(_camera)
 
 	_flashlight = SpotLight3D.new()
