@@ -31,6 +31,8 @@ func use_interact(player: Node) -> bool:
 
 
 func take_damage(amount: float, hit_pos: Vector3 = Vector3.ZERO) -> void:
+	if health <= 0.0:
+		return
 	health -= amount
 	if health <= 0.0:
 		_splat(hit_pos)
