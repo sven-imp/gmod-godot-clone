@@ -50,6 +50,7 @@ func _ready() -> void:
 	_build_crossbow()
 	_build_rocket_launcher()
 	_build_grenade()
+	_build_smoke_grenade()
 	_build_pistol()
 	_build_revolver()
 	_build_awp()
@@ -127,6 +128,9 @@ func trigger_fire_anim(weapon_idx: int) -> void:
 			_recoil_z = 0.18
 			_recoil_pitch = 0.14
 		SandboxManager.Weapon.GRENADE:
+			_recoil_z = 0.06
+			_swing_phase = 0.7
+		SandboxManager.Weapon.SMOKE_GRENADE:
 			_recoil_z = 0.06
 			_swing_phase = 0.7
 		SandboxManager.Weapon.GRAVGUN:
@@ -681,6 +685,20 @@ func _build_grenade() -> void:
 	_part(root, _cyl(0.105, 0.105, 0.18, 16), olive, Vector3(0.02, -0.06, -0.12))
 	_part(root, _cyl(0.055, 0.055, 0.05, 12), steel, Vector3(0.02, 0.055, -0.12))
 	_part(root, _box(Vector3(0.075, 0.018, 0.05)), steel, Vector3(0.02, 0.09, -0.12))
+	_add_gloved_hand(root, Vector3(0.02, -0.11, -0.04), Vector3(16, 0, 0), true)
+
+
+func _build_smoke_grenade() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	_models[SandboxManager.Weapon.SMOKE_GRENADE] = root
+	var olive := _mat(Color(0.30, 0.39, 0.22), 0.48, 0.56)
+	var brass := _mat(Color(0.78, 0.68, 0.26), 0.72, 0.36)
+	var cap := _mat(Color(0.17, 0.21, 0.16), 0.40, 0.62)
+	_part(root, _cyl(0.105, 0.105, 0.25, 16), olive, Vector3(0.02, -0.02, -0.19))
+	_part(root, _cyl(0.11, 0.11, 0.045, 16), brass, Vector3(0.02, -0.07, -0.19))
+	_part(root, _cyl(0.065, 0.065, 0.045, 12), cap, Vector3(0.02, 0.13, -0.19))
+	_part(root, _box(Vector3(0.07, 0.018, 0.05)), brass, Vector3(0.02, 0.16, -0.19))
 	_add_gloved_hand(root, Vector3(0.02, -0.11, -0.04), Vector3(16, 0, 0), true)
 
 

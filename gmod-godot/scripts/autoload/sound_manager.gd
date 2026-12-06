@@ -42,6 +42,8 @@ func _prebuild_sounds() -> void:
 	_streams["toolgun_fire"] = _gen_toolgun()
 	_streams["crowbar_swing"] = _gen_whoosh(0.14, 0.3)
 	_streams["crowbar_hit"] = _gen_impact(180.0, 0.14, 0.5)
+	_streams["reload_start"] = _gen_reload_action(false)
+	_streams["reload_finish"] = _gen_reload_action(true)
 	_streams["smg_fire"] = _gen_gunshot()
 	_streams["ar2_fire"] = _gen_tone(170.0, 62.0, 0.13, 0.62, "saw")
 	_streams["crossbow_fire"] = _gen_tone(520.0, 190.0, 0.18, 0.38, "triangle")
@@ -164,6 +166,27 @@ func _gen_click(dur: float, amp: float) -> AudioStreamWAV:
 		var t := float(i) / float(n)
 		var env := pow(1.0 - t, 3.0)
 		buf[i] = (sin(TAU * 1400.0 * t) * 0.5 + rng.randf_range(-0.5, 0.5)) * env * amp
+	return _make_wav(buf)
+
+
+func _gen_reload_action(finishing: bool) -> AudioStreamWAV:
+	var dur := 0.22 if finishing else 0.3
+	var n := int(SAMPLE_RATE * dur)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var rng := RandomNumberGenerator.new()
+	var low_pass := 0.0
+	for i in n:
+		var t := float(i) / float(n)
+		low_pass = lerpf(low_pass, rng.randf_range(-1.0, 1.0), 0.28)
+		var first_click := exp(-pow((t - 0.035) / 0.012, 2.0))
+		var second_click := exp(-pow((t - (0.16 if finishing else 0.19)) / 0.018, 2.0))
+		var click_level := 0.48 if finishing else 0.3
+		var click := (first_click + second_click) * click_level
+		var ring_frequency := 920.0 if finishing else 680.0
+		var ring := sin(TAU * ring_frequency * t) * second_click * 0.18
+		var handling := low_pass * (1.0 - t) * (0.18 if finishing else 0.26)
+		buf[i] = clampf(click + ring + handling, -1.0, 1.0)
 	return _make_wav(buf)
 
 
