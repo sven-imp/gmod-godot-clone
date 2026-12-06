@@ -7,6 +7,7 @@ var player: GModPlayer
 var hud: GModHUD
 var spawn_menu: SpawnMenu
 var pause_menu: PauseMenu
+var context_menu: ContextMenu
 
 
 func _ready() -> void:
@@ -38,5 +39,10 @@ func _ready() -> void:
 	pause_menu.name = "PauseMenu"
 	add_child(pause_menu)
 	pause_menu.bind(player, spawn_menu)
+
+	context_menu = ContextMenu.new()
+	context_menu.name = "ContextMenu"
+	add_child(context_menu)
+	context_menu.bind_player(player)
 
 	SandboxManager.notify("Welcome to gm_construct! Press Q for Spawnmenu.", "info")

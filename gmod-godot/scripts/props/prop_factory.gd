@@ -9,6 +9,12 @@ static func spawn_prop(prop_id: String, world_pos: Vector3, parent: Node3D, add_
 		parent.add_child(rag)
 		SandboxManager.register_prop(rag, _lookup_name(prop_id), add_undo)
 		return rag
+	if prop_id == "npc_headcrab_zombie":
+		var zombie := HeadcrabZombie.new()
+		zombie.position = world_pos
+		parent.add_child(zombie)
+		SandboxManager.register_prop(zombie, "Headcrab Zombie", add_undo)
+		return zombie
 
 	var prop := _create_prop_node(prop_id)
 	prop.position = world_pos

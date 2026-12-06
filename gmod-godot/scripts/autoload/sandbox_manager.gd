@@ -84,6 +84,7 @@ const PROP_CATALOG := [
 	{"id": "ragdoll_combine", "name": "Metrocop Ragdoll", "category": "Ragdolls", "color": Color(0.28, 0.42, 0.62), "desc": "Articulated physics ragdoll"},
 	{"id": "ragdoll_kleiner", "name": "Scientist Ragdoll", "category": "Ragdolls", "color": Color(0.85, 0.85, 0.88), "desc": "Lab coat articulated ragdoll"},
 	{"id": "ragdoll_melon", "name": "Rebel Ragdoll", "category": "Ragdolls", "color": Color(0.32, 0.54, 0.30), "desc": "Articulated City 17 ragdoll"},
+	{"id": "npc_headcrab_zombie", "name": "Headcrab Zombie", "category": "Ragdolls", "color": Color(0.45, 0.52, 0.24), "desc": "Hostile headcrab zombie with breakable ragdoll"},
 ]
 
 var current_weapon: int = Weapon.PHYSGUN
@@ -129,6 +130,7 @@ func _setup_input_map() -> void:
 	_bind_key("use", KEY_E)
 	_bind_key("undo", KEY_Z)
 	_bind_key("spawn_menu", KEY_Q)
+	_bind_key("context_menu", KEY_C)
 	_bind_key("reload", KEY_R)
 	_bind_key("thruster_fire", KEY_T)
 	_bind_key("pause", KEY_ESCAPE)

@@ -33,10 +33,18 @@ static func create_ragdoll(variant: String, spawn_pos: Vector3) -> Node3D:
 			limb_col = Color(0.26, 0.30, 0.34)
 			head_col = Color(0.84, 0.68, 0.56)
 			display_name = "Rebel"
+		"ragdoll_headcrab_zombie":
+			torso_col = Color(0.38, 0.45, 0.22)
+			limb_col = Color(0.30, 0.38, 0.20)
+			head_col = Color(0.48, 0.56, 0.30)
+			display_name = "Headcrab Zombie"
 
 	var pelvis := _make_limb(variant, display_name + " (Pelvis)", Vector3(0.32, 0.18, 0.22), 10.0, limb_col, Vector3(0, 0.95, 0))
 	var torso := _make_limb(variant, display_name + " (Torso)", Vector3(0.36, 0.42, 0.22), 14.0, torso_col, Vector3(0, 1.28, 0))
 	var head := _make_head(variant, display_name + " (Head)", head_col, has_visor, has_glasses, Vector3(0, 1.65, 0))
+	if variant == "ragdoll_headcrab_zombie":
+		var headcrab := _make_headcrab(display_name + " (Headcrab)", Vector3(0, 1.82, -0.13))
+		root.add_child(headcrab)
 
 	var uarm_l := _make_capsule_limb(variant, display_name + " (L Arm)", 0.065, 0.28, 3.0, torso_col.darkened(0.1), Vector3(-0.27, 1.36, 0))
 	var uarm_r := _make_capsule_limb(variant, display_name + " (R Arm)", 0.065, 0.28, 3.0, torso_col.darkened(0.1), Vector3(0.27, 1.36, 0))
@@ -179,6 +187,45 @@ static func _make_head(pid: String, pname: String, col: Color, has_visor: bool, 
 	var cs := CollisionShape3D.new()
 	var ss := SphereShape3D.new()
 	ss.radius = 0.135
+	cs.shape = ss
+	rb.add_child(cs)
+	return rb
+
+
+static func _make_headcrab(pname: String, pos: Vector3) -> PropBase:
+	var rb := PropBase.new()
+	rb.prop_id = "headcrab"
+	rb.prop_name = pname
+	rb.mass = 2.5
+	rb.position = pos
+	rb.collision_layer = 8
+	rb.collision_mask = 1 | 2 | 4
+
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.18
+	sm.height = 0.24
+	mi.mesh = sm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.68, 0.50, 0.28)
+	mat.roughness = 0.7
+	mi.material_override = mat
+	rb.add_child(mi)
+
+	for side in [-1.0, 1.0]:
+		var leg := MeshInstance3D.new()
+		var cm := CapsuleMesh.new()
+		cm.radius = 0.025
+		cm.height = 0.24
+		leg.mesh = cm
+		leg.material_override = mat
+		leg.position = Vector3(side * 0.16, -0.05, 0)
+		leg.rotation_degrees.z = side * 28.0
+		rb.add_child(leg)
+
+	var cs := CollisionShape3D.new()
+	var ss := SphereShape3D.new()
+	ss.radius = 0.18
 	cs.shape = ss
 	rb.add_child(cs)
 	return rb
