@@ -35,7 +35,7 @@ var _recoil_pitch: float = 0.0
 var _equip_drop: float = 0.0
 var _swing_phase: float = 0.0
 var _sway_offset: Vector2 = Vector2.ZERO
-var _base_pos := Vector3(0.23, -0.21, -0.42)
+var _base_pos := Vector3(0.23, -0.21, -0.38)
 
 
 func _ready() -> void:
@@ -195,23 +195,24 @@ func get_muzzle_world_pos(weapon_idx: int) -> Vector3:
 	return global_position
 
 
-func _mat(col: Color, metal: float = 0.4, rough: float = 0.45, emit: float = 0.0, alpha: float = 1.0, detail: String = "") -> StandardMaterial3D:
-	var det := detail
-	if det.is_empty() and emit <= 0.0 and alpha >= 0.99 and metal >= 0.35:
-		det = "brushed_metal"
-	if not det.is_empty():
-		return TextureFactory.make_pbr_surface(col, det, rough, metal, Vector2(2, 2), 0.45, 0.2 if metal > 0.6 else 0.0, emit, alpha)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(col.r, col.g, col.b, alpha)
-	m.metallic = metal
-	m.roughness = rough
-	if alpha < 0.99:
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+func _mat(col: Color, metal: float = 0.4, rough: float = 0.45, emit: float = 0.0, alpha: float = 1.0, detail: String = "") -> Material:
+	var accent := col
 	if emit > 0.0:
-		m.emission_enabled = true
-		m.emission = col
-		m.emission_energy_multiplier = emit
-	return m
+		accent = Color(minf(1.0, col.r * 1.35), minf(1.0, col.g * 1.35), minf(1.0, col.b * 1.35), col.a)
+	elif detail == "knurled":
+		accent = col.lerp(Color(0.05, 0.07, 0.09), 0.65)
+	elif detail == "fabric":
+		accent = col.lerp(Color(0.40, 0.44, 0.48), 0.35)
+
+	return TextureFactory.make_weapon_shader_material(
+		Color(col.r, col.g, col.b, alpha),
+		accent,
+		rough,
+		metal,
+		emit,
+		alpha,
+		0.32 if metal > 0.5 else 0.18
+	)
 
 
 func _part(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:

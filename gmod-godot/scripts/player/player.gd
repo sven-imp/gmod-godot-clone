@@ -140,7 +140,7 @@ func _ready() -> void:
 	_camera = Camera3D.new()
 	_camera.fov = SandboxManager.camera_fov
 	_camera.far = 400.0
-	_camera.near = 0.06
+	_camera.near = 0.01
 	_head.add_child(_camera)
 
 	_flashlight = SpotLight3D.new()
