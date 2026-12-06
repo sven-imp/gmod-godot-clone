@@ -704,7 +704,17 @@ func _build_awp() -> void:
 	var green := _mat(Color(0.22, 0.34, 0.18), 0.48, 0.48)
 	var steel := _mat(Color(0.38, 0.42, 0.44), 0.86, 0.26)
 	var dark := _mat(Color(0.08, 0.09, 0.09), 0.30, 0.70)
-	var optic_glass := _mat(Color(0.14, 0.48, 0.72), 0.25, 0.12, 0.5, 0.72)
+	var optic_glass := StandardMaterial3D.new()
+	optic_glass.albedo_color = Color(0.10, 0.38, 0.55, 0.88)
+	optic_glass.metallic = 0.78
+	optic_glass.roughness = 0.08
+	optic_glass.clearcoat_enabled = true
+	optic_glass.clearcoat = 1.0
+	optic_glass.clearcoat_roughness = 0.06
+	optic_glass.emission_enabled = true
+	optic_glass.emission = Color(0.04, 0.22, 0.32)
+	optic_glass.emission_energy_multiplier = 0.45
+	optic_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_part(root, _box(Vector3(0.075, 0.09, 0.52)), green, Vector3(0.02, 0.005, -0.18))
 	_part(root, _cyl(0.018, 0.018, 0.62, 12), steel, Vector3(0.02, 0.012, -0.64), Vector3(90, 0, 0))
 	_part(root, _cyl(0.028, 0.028, 0.08, 12), dark, Vector3(0.02, 0.012, -0.97), Vector3(90, 0, 0))

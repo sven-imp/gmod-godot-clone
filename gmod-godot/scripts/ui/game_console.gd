@@ -135,6 +135,14 @@ func _execute(command_line: String) -> String:
 			if _player and _player.is_noclip != should_enable:
 				_player.toggle_noclip()
 			return "Noclip " + ("ON" if should_enable else "OFF")
+		"thirdperson", "third_person":
+			if _player:
+				var should_enable := not _player.is_third_person()
+				if parts.size() > 1:
+					should_enable = parts[1].to_int() != 0
+				_player.set_third_person(should_enable)
+				return "Third-person " + ("ON" if should_enable else "OFF")
+			return "No player"
 		"heal":
 			if _player:
 				var amount := 100 if parts.size() < 2 else clampi(parts[1].to_int(), 0, 100)
