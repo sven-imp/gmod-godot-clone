@@ -515,6 +515,20 @@ func _handle_secondary_press() -> void:
 			_gravgun_pull_toggle()
 		SandboxManager.Weapon.TOOLGUN:
 			_toolgun_fire(false)
+		SandboxManager.Weapon.CROWBAR:
+			_swing_crowbar_alt()
+		SandboxManager.Weapon.SMG:
+			if _smg_cd <= 0.0:
+				_fire_smg_burst()
+		SandboxManager.Weapon.SHOTGUN:
+			if _shotgun_cd <= 0.0:
+				_fire_shotgun_slug()
+		SandboxManager.Weapon.AR2:
+			if _ar2_cd <= 0.0:
+				_fire_ar2_explosion()
+		SandboxManager.Weapon.CROSSBOW:
+			if _crossbow_cd <= 0.0:
+				_fire_crossbow(true)
 
 
 func _handle_reload() -> void:
@@ -890,6 +904,31 @@ func _swing_crowbar() -> void:
 			rb.take_damage(26.0, hit.position)
 
 
+func _swing_crowbar_alt() -> void:
+	if _crowbar_cd > 0.0:
+		return
+	_crowbar_cd = 0.58
+	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.CROWBAR)
+	SoundManager.play_ui("crowbar_swing", 0.72, -2.0)
+	var hit := _raycast(3.8, 1 | 4 | 8 | 16)
+	if hit.is_empty():
+		return
+	_spawn_impact_spark(hit.position, Color(1.0, 0.75, 0.32))
+	var col = hit.collider
+	if col is RigidBody3D:
+		var rb := col as RigidBody3D
+		rb.apply_central_impulse((-_camera.global_basis.z.normalized()) * clampf(rb.mass * 38.0, 500.0, 1800.0))
+		if rb.has_method("take_damage"):
+			rb.take_damage(38.0, hit.position)
+
+
+func _fire_smg_burst() -> void:
+	_smg_cd = 0.55
+	SandboxManager.notify("SMG 3-round burst", "info")
+	for i in 3:
+		get_tree().create_timer(i * 0.075).timeout.connect(_fire_smg)
+
+
 func _fire_smg() -> void:
 	_smg_cd = 0.095
 	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.SMG)
@@ -950,6 +989,29 @@ func _fire_shotgun() -> void:
 				rb.take_damage(10.0, hit.position)
 
 
+func _fire_shotgun_slug() -> void:
+	_shotgun_cd = 1.05
+	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.SHOTGUN)
+	SoundManager.play_3d("smg_fire", _camera.global_position, 0.62, 2.0)
+	_pitch = clampf(_pitch + 0.055, -1.52, 1.52)
+	_head.rotation.x = _pitch
+	var hit := _raycast(180.0, 1 | 4 | 8 | 16)
+	if hit.is_empty():
+		return
+	if _spawn_liquid_hit(hit, 0.9):
+		return
+	var muzzle := _viewmodel.get_muzzle_world_pos(SandboxManager.Weapon.SHOTGUN)
+	_spawn_tracer(muzzle, hit.position, Color(1.0, 0.42, 0.16))
+	_spawn_impact_spark(hit.position, Color(1.0, 0.62, 0.24))
+	_spawn_bullet_decal(hit.position, hit.normal, 0.22, hit.collider)
+	var col = hit.collider
+	if col is RigidBody3D:
+		var rb := col as RigidBody3D
+		rb.apply_impulse((-_camera.global_basis.z.normalized()) * clampf(rb.mass * 95.0, 900.0, 3500.0), hit.position - rb.global_position)
+		if rb.has_method("take_damage"):
+			rb.take_damage(65.0, hit.position)
+
+
 func _fire_ar2() -> void:
 	_ar2_cd = 0.14
 	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.AR2)
@@ -975,7 +1037,18 @@ func _fire_ar2() -> void:
 			rb.take_damage(28.0, hit.position)
 
 
-func _fire_crossbow() -> void:
+func _fire_ar2_explosion() -> void:
+	_ar2_cd = 1.15
+	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.AR2)
+	SoundManager.play_3d("ar2_fire", _camera.global_position, 0.48, 3.0)
+	var hit := _raycast(90.0, 1 | 4 | 8 | 16)
+	var origin: Vector3 = hit.position if not hit.is_empty() else _camera.global_position - _camera.global_basis.z * 90.0
+	var muzzle := _viewmodel.get_muzzle_world_pos(SandboxManager.Weapon.AR2)
+	_spawn_tracer(muzzle, origin, Color(0.46, 0.86, 1.0))
+	_explode_at(origin, 4.5, 75.0)
+
+
+func _fire_crossbow(explosive: bool = false) -> void:
 	_crossbow_cd = 0.85
 	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.CROSSBOW)
 	SoundManager.play_3d("crossbow_fire", _camera.global_position, randf_range(0.94, 1.06), -1.0)
@@ -1017,6 +1090,7 @@ func _fire_crossbow() -> void:
 		"node": bolt,
 		"velocity": direction * 72.0,
 		"lifetime": 8.0,
+		"explosive": explosive,
 	})
 
 
@@ -1040,6 +1114,8 @@ func _update_crossbow_bolts(delta: float) -> void:
 		if not hit.is_empty():
 			var hit_pos: Vector3 = hit.position
 			if not _spawn_liquid_hit(hit, 0.75):
+				if bolt_state.get("explosive", false):
+					_explode_at(hit_pos, 5.0, 95.0)
 				_spawn_bullet_decal(hit_pos, hit.normal, 0.2, hit.collider)
 				_spawn_impact_spark(hit_pos, Color(0.72, 0.78, 0.84))
 				var collider = hit.collider
@@ -1093,6 +1169,26 @@ func _get_prop_label(prop_id: String) -> String:
 		if item["id"] == prop_id:
 			return item["name"]
 	return prop_id
+
+
+func _explode_at(origin: Vector3, radius: float, damage: float) -> void:
+	_spawn_impact_spark(origin, Color(1.0, 0.38, 0.12))
+	SoundManager.play_3d("barrel_explode", origin, randf_range(0.92, 1.08), 0.0)
+	for node in get_tree().get_nodes_in_group("physics_props"):
+		if not is_instance_valid(node) or not node is Node3D:
+			continue
+		var body := node as Node3D
+		var offset := body.global_position - origin
+		var dist := offset.length()
+		if dist > radius:
+			continue
+		var falloff := 1.0 - dist / radius
+		if body is RigidBody3D:
+			var rb := body as RigidBody3D
+			rb.sleeping = false
+			rb.apply_central_impulse(offset.normalized() * (780.0 * falloff) + Vector3.UP * 220.0 * falloff)
+		if body.has_method("take_damage"):
+			body.take_damage(damage * falloff, origin)
 
 
 func _spawn_tracer(from_pt: Vector3, to_pt: Vector3, col: Color) -> void:
