@@ -81,11 +81,32 @@ func _build_ui() -> void:
 	vbox.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "Map: gm_construct"
+	sub.text = "Map: " + SandboxManager.MAP_NAMES.get(SandboxManager.current_map, SandboxManager.current_map)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 13)
 	sub.add_theme_color_override("font_color", Color(0.7, 0.76, 0.84))
 	vbox.add_child(sub)
+
+	var map_row := HBoxContainer.new()
+	map_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(map_row)
+	var map_lbl := Label.new()
+	map_lbl.text = "Map:"
+	map_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_row.add_child(map_lbl)
+	var map_select := OptionButton.new()
+	for map_id in SandboxManager.MAP_NAMES:
+		map_select.add_item(SandboxManager.MAP_NAMES[map_id], map_select.item_count)
+		map_select.set_item_metadata(map_select.item_count - 1, map_id)
+	map_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_select.select(0 if SandboxManager.current_map == "gm_construct" else 1)
+	map_select.item_selected.connect(func(index: int):
+		SandboxManager.current_map = str(map_select.get_item_metadata(index))
+		set_open(false)
+		SandboxManager.reset_session_state()
+		get_tree().reload_current_scene()
+	)
+	map_row.add_child(map_select)
 
 	var resume_btn := Button.new()
 	resume_btn.text = "Resume Game"
@@ -130,7 +151,8 @@ func _build_ui() -> void:
 		+ "V: Noclip | F: Flashlight | Q: Spawnmenu | Z: Undo\n"
 		+ "1: Physgun (LMB Grab, RMB Freeze, E+Mouse Rotate, Wheel Dist)\n"
 		+ "2: Gravity Gun (RMB Pull, LMB Punt) | 3: Tool Gun | T: Thrusters\n"
-		+ "4: Crowbar | 5: 9mm SMG | E: Use / Carry / Eat Bouncy Ball"
+		+ "4: Crowbar | 5: 9mm SMG | 6: Pump Shotgun\n"
+		+ "E: Use / Carry / Eat Bouncy Ball"
 	)
 	controls.add_theme_font_size_override("font_size", 12)
 	controls.add_theme_color_override("font_color", Color(0.82, 0.86, 0.92))
@@ -141,7 +163,7 @@ func _build_ui() -> void:
 	vbox.add_child(row)
 
 	var reset_btn := Button.new()
-	reset_btn.text = "Restart gm_construct"
+	reset_btn.text = "Restart " + SandboxManager.MAP_NAMES.get(SandboxManager.current_map, SandboxManager.current_map)
 	reset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	reset_btn.custom_minimum_size = Vector2(0, 38)
 	reset_btn.pressed.connect(func():

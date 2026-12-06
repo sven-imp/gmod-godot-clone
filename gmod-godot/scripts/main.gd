@@ -2,7 +2,7 @@ extends Node3D
 
 ## Main entry script: instantiates gm_construct, player, HUD, SpawnMenu, and PauseMenu.
 
-var world: GmConstruct
+var world: Node3D
 var player: GModPlayer
 var hud: GModHUD
 var spawn_menu: SpawnMenu
@@ -10,8 +10,13 @@ var pause_menu: PauseMenu
 
 
 func _ready() -> void:
-	world = GmConstruct.new()
-	world.name = "GmConstruct"
+	match SandboxManager.current_map:
+		"gm_flatgrass":
+			world = GmFlatgrass.new()
+			world.name = "GmFlatgrass"
+		_:
+			world = GmConstruct.new()
+			world.name = "GmConstruct"
 	add_child(world)
 
 	player = GModPlayer.new()

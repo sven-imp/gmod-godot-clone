@@ -44,6 +44,7 @@ func _ready() -> void:
 	_build_toolgun()
 	_build_crowbar()
 	_build_smg()
+	_build_shotgun()
 	set_weapon(SandboxManager.current_weapon)
 
 
@@ -84,6 +85,9 @@ func trigger_fire_anim(weapon_idx: int) -> void:
 					if is_instance_valid(_smg_flash_light):
 						_smg_flash_light.light_energy = 0.0
 				)
+		SandboxManager.Weapon.SHOTGUN:
+			_recoil_z = 0.10
+			_recoil_pitch = 0.10
 		SandboxManager.Weapon.GRAVGUN:
 			_recoil_z = 0.085
 			_recoil_pitch = 0.09
@@ -506,3 +510,26 @@ func _build_smg() -> void:
 	muzzle.position = Vector3(0, 0.020, -0.44)
 	root.add_child(muzzle)
 	_muzzle_points[SandboxManager.Weapon.SMG] = muzzle
+
+
+func _build_shotgun() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	_models[SandboxManager.Weapon.SHOTGUN] = root
+
+	var wood := _mat(Color(0.38, 0.19, 0.08), 0.05, 0.42)
+	var steel := _mat(Color(0.28, 0.30, 0.32), 0.82, 0.24)
+	var dark := _mat(Color(0.10, 0.11, 0.12), 0.25, 0.62)
+
+	_part(root, _box(Vector3(0.095, 0.105, 0.36)), dark, Vector3(0, 0.0, -0.08))
+	_part(root, _cyl(0.027, 0.027, 0.58, 12), steel, Vector3(0, 0.012, -0.44), Vector3(90, 0, 0))
+	_part(root, _cyl(0.022, 0.022, 0.55, 12), steel, Vector3(-0.035, -0.018, -0.42), Vector3(90, 0, 0))
+	_part(root, _box(Vector3(0.075, 0.13, 0.18)), wood, Vector3(0, -0.105, 0.12), Vector3(18, 0, 0))
+	_part(root, _box(Vector3(0.10, 0.10, 0.28)), wood, Vector3(0, -0.02, 0.27))
+	_add_gloved_hand(root, Vector3(0.02, -0.09, 0.12), Vector3(12, 0, 0), true)
+	_add_gloved_hand(root, Vector3(-0.035, -0.045, -0.28), Vector3(8, -12, 0), false)
+
+	var muzzle := Marker3D.new()
+	muzzle.position = Vector3(0, 0.012, -0.76)
+	root.add_child(muzzle)
+	_muzzle_points[SandboxManager.Weapon.SHOTGUN] = muzzle

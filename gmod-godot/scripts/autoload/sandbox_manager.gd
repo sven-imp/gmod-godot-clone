@@ -16,6 +16,7 @@ enum Weapon {
 	TOOLGUN = 2,
 	CROWBAR = 3,
 	SMG = 4,
+	SHOTGUN = 5,
 }
 
 enum ToolMode {
@@ -36,6 +37,7 @@ const WEAPON_NAMES := {
 	Weapon.TOOLGUN: "Tool Gun",
 	Weapon.CROWBAR: "Crowbar",
 	Weapon.SMG: "9mm SMG",
+	Weapon.SHOTGUN: "Pump Shotgun",
 }
 
 const TOOL_INFO := {
@@ -81,6 +83,11 @@ const PROP_CATALOG := [
 ]
 
 var current_weapon: int = Weapon.PHYSGUN
+var current_map: String = "gm_construct"
+const MAP_NAMES := {
+	"gm_construct": "gm_construct",
+	"gm_flatgrass": "gm_flatgrass",
+}
 var current_tool: int = ToolMode.WELD
 var thruster_force: float = 38.0
 var balloon_lift: float = 18.0
@@ -127,6 +134,7 @@ func _setup_input_map() -> void:
 	_bind_key("weapon_3", KEY_3)
 	_bind_key("weapon_4", KEY_4)
 	_bind_key("weapon_5", KEY_5)
+	_bind_key("weapon_6", KEY_6)
 	_bind_mouse("primary_fire", MOUSE_BUTTON_LEFT)
 	_bind_mouse("secondary_fire", MOUSE_BUTTON_RIGHT)
 
