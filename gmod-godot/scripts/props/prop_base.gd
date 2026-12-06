@@ -8,6 +8,7 @@ extends RigidBody3D
 @export var max_health: float = 100.0
 @export var flammable: bool = false
 @export var buoyancy: float = 1.15
+@export var breakable_wood: bool = false
 
 var is_frozen: bool = false
 var current_tint: Color = Color.WHITE
@@ -161,7 +162,58 @@ func extinguish() -> void:
 
 
 func take_damage(amount: float, _hit_pos: Vector3 = Vector3.ZERO) -> void:
+	if health <= 0.0:
+		return
 	health -= amount
+	if health <= 0.0 and breakable_wood:
+		_break_into_debris()
+
+
+func _break_into_debris() -> void:
+	var root := get_tree().current_scene
+	if not root:
+		queue_free()
+		return
+
+	var debris_origin := global_position
+	var wood_material := TextureFactory.make_material("wood_plank", Vector2.ONE, 0.85)
+	for i in 10:
+		var debris := RigidBody3D.new()
+		debris.mass = randf_range(0.35, 1.2)
+		debris.collision_layer = collision_layer
+		debris.collision_mask = collision_mask
+		debris.linear_damp = 0.12
+		var dimensions := Vector3(
+			randf_range(0.12, 0.34),
+			randf_range(0.12, 0.34),
+			randf_range(0.12, 0.34)
+		)
+		var mesh := MeshInstance3D.new()
+		var box_mesh := BoxMesh.new()
+		box_mesh.size = dimensions
+		mesh.mesh = box_mesh
+		mesh.material_override = wood_material
+		debris.add_child(mesh)
+		var collision := CollisionShape3D.new()
+		var box_shape := BoxShape3D.new()
+		box_shape.size = dimensions
+		collision.shape = box_shape
+		debris.add_child(collision)
+		root.add_child(debris)
+		debris.global_position = debris_origin + Vector3(
+			randf_range(-0.45, 0.45),
+			randf_range(-0.35, 0.35),
+			randf_range(-0.45, 0.45)
+		)
+		debris.rotation = Vector3(randf_range(-PI, PI), randf_range(-PI, PI), randf_range(-PI, PI))
+		debris.apply_central_impulse(Vector3(
+			randf_range(-3.0, 3.0),
+			randf_range(1.0, 4.0),
+			randf_range(-3.0, 3.0)
+		))
+		var lifetime := get_tree().create_timer(12.0)
+		lifetime.timeout.connect(debris.queue_free)
+	queue_free()
 
 
 func _on_body_entered(_body: Node) -> void:

@@ -24,6 +24,7 @@ var _tool_target_spin: float = 0.0
 var _tool_current_spin: float = 0.0
 
 var _smg_flash: Node3D
+var _ar2_flash: Node3D
 var _smg_flash_light: OmniLight3D
 
 # Motion state
@@ -45,6 +46,8 @@ func _ready() -> void:
 	_build_crowbar()
 	_build_smg()
 	_build_shotgun()
+	_build_ar2()
+	_build_crossbow()
 	set_weapon(SandboxManager.current_weapon)
 
 
@@ -88,6 +91,19 @@ func trigger_fire_anim(weapon_idx: int) -> void:
 		SandboxManager.Weapon.SHOTGUN:
 			_recoil_z = 0.10
 			_recoil_pitch = 0.10
+		SandboxManager.Weapon.AR2:
+			_recoil_z = 0.065
+			_recoil_pitch = 0.06
+			if _ar2_flash:
+				_ar2_flash.visible = true
+				_ar2_flash.rotation.z = randf() * TAU
+				get_tree().create_timer(0.045).timeout.connect(func():
+					if is_instance_valid(_ar2_flash):
+						_ar2_flash.visible = false
+				)
+		SandboxManager.Weapon.CROSSBOW:
+			_recoil_z = 0.12
+			_recoil_pitch = 0.08
 		SandboxManager.Weapon.GRAVGUN:
 			_recoil_z = 0.085
 			_recoil_pitch = 0.09
@@ -533,3 +549,64 @@ func _build_shotgun() -> void:
 	muzzle.position = Vector3(0, 0.012, -0.76)
 	root.add_child(muzzle)
 	_muzzle_points[SandboxManager.Weapon.SHOTGUN] = muzzle
+
+
+func _build_ar2() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	_models[SandboxManager.Weapon.AR2] = root
+
+	var body := _mat(Color(0.18, 0.20, 0.19), 0.68, 0.42)
+	var steel := _mat(Color(0.43, 0.46, 0.44), 0.84, 0.3)
+	var dark := _mat(Color(0.09, 0.10, 0.10), 0.22, 0.7)
+	var orange := _mat(Color(1.0, 0.38, 0.08), 0.0, 0.2, 3.0)
+
+	_part(root, _box(Vector3(0.085, 0.105, 0.31)), body, Vector3(0, 0.02, -0.035))
+	_part(root, _box(Vector3(0.072, 0.042, 0.28)), steel, Vector3(0, 0.088, -0.05))
+	_part(root, _box(Vector3(0.047, 0.11, 0.1)), dark, Vector3(0, -0.085, 0.055), Vector3(12, 0, 0))
+	_part(root, _box(Vector3(0.05, 0.16, 0.055)), dark, Vector3(0, -0.07, -0.085), Vector3(10, 0, 0))
+	_add_gloved_hand(root, Vector3(0.005, -0.08, 0.06), Vector3(12, 0, 0), true)
+	_add_gloved_hand(root, Vector3(-0.02, -0.07, -0.16), Vector3(8, -12, 0), false)
+	_part(root, _cyl(0.017, 0.02, 0.28, 14), steel, Vector3(0, 0.015, -0.31), Vector3(90, 0, 0))
+	_part(root, _cyl(0.026, 0.026, 0.08, 12), dark, Vector3(0, 0.015, -0.47), Vector3(90, 0, 0))
+	_part(root, _box(Vector3(0.11, 0.045, 0.12)), body, Vector3(0, 0.01, 0.17))
+	_part(root, _box(Vector3(0.034, 0.028, 0.09)), orange, Vector3(0, 0.12, -0.065))
+
+	var flash := Node3D.new()
+	flash.position = Vector3(0, 0.015, -0.48)
+	flash.visible = false
+	root.add_child(flash)
+	_part(flash, _box(Vector3(0.09, 0.025, 0.025)), orange, Vector3.ZERO)
+	_part(flash, _box(Vector3(0.025, 0.09, 0.025)), orange, Vector3.ZERO)
+	_ar2_flash = flash
+
+	var muzzle := Marker3D.new()
+	muzzle.position = Vector3(0, 0.015, -0.49)
+	root.add_child(muzzle)
+	_muzzle_points[SandboxManager.Weapon.AR2] = muzzle
+
+
+func _build_crossbow() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	_models[SandboxManager.Weapon.CROSSBOW] = root
+
+	var frame := _mat(Color(0.22, 0.24, 0.25), 0.75, 0.36)
+	var steel := _mat(Color(0.52, 0.55, 0.58), 0.88, 0.24)
+	var wood := _mat(Color(0.34, 0.20, 0.11), 0.08, 0.62, 0.0, 1.0, "wood_plank")
+	var string_mat := _mat(Color(0.8, 0.82, 0.84), 0.4, 0.3)
+
+	_part(root, _box(Vector3(0.09, 0.095, 0.34)), frame, Vector3(0, 0.005, -0.06))
+	_part(root, _box(Vector3(0.07, 0.12, 0.16)), wood, Vector3(0, -0.09, 0.11), Vector3(18, 0, 0))
+	_add_gloved_hand(root, Vector3(0.005, -0.075, 0.09), Vector3(12, 0, 0), true)
+	_part(root, _box(Vector3(0.036, 0.035, 0.43)), steel, Vector3(0, 0.02, -0.34))
+	_part(root, _box(Vector3(0.36, 0.045, 0.07)), frame, Vector3(0, 0.055, -0.29))
+	_part(root, _box(Vector3(0.025, 0.16, 0.045)), steel, Vector3(-0.16, 0.075, -0.29), Vector3(0, 0, -28))
+	_part(root, _box(Vector3(0.025, 0.16, 0.045)), steel, Vector3(0.16, 0.075, -0.29), Vector3(0, 0, 28))
+	_part(root, _cyl(0.009, 0.009, 0.34, 8), string_mat, Vector3(0, 0.08, -0.29))
+	_part(root, _cyl(0.012, 0.012, 0.56, 10), steel, Vector3(0, 0.025, -0.54), Vector3(90, 0, 0))
+
+	var muzzle := Marker3D.new()
+	muzzle.position = Vector3(0, 0.025, -0.58)
+	root.add_child(muzzle)
+	_muzzle_points[SandboxManager.Weapon.CROSSBOW] = muzzle

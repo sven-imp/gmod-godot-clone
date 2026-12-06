@@ -43,6 +43,8 @@ func _prebuild_sounds() -> void:
 	_streams["crowbar_swing"] = _gen_whoosh(0.14, 0.3)
 	_streams["crowbar_hit"] = _gen_impact(180.0, 0.14, 0.5)
 	_streams["smg_fire"] = _gen_gunshot()
+	_streams["ar2_fire"] = _gen_tone(170.0, 62.0, 0.13, 0.62, "saw")
+	_streams["crossbow_fire"] = _gen_tone(520.0, 190.0, 0.18, 0.38, "triangle")
 	_streams["explosion"] = _gen_explosion()
 	_streams["balloon_pop"] = _gen_pop()
 	_streams["boing"] = _gen_boing()
