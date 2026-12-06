@@ -48,8 +48,8 @@ var _third_person_left_eye: MeshInstance3D
 var _third_person_right_eye: MeshInstance3D
 var _third_person_left_arm_pivot_origin: float = 1.40
 var _third_person_right_arm_pivot_origin: float = 1.40
-var _third_person_left_leg_pivot_origin: float = 0.56
-var _third_person_right_leg_pivot_origin: float = 0.56
+var _third_person_left_leg_pivot_origin: float = 0.72
+var _third_person_right_leg_pivot_origin: float = 0.72
 var _third_person_left_arm: Node3D
 var _third_person_right_arm: Node3D
 var _third_person_left_leg: Node3D
@@ -389,21 +389,31 @@ func _build_third_person_body() -> void:
 		arm.position = Vector3(0.0, -0.34, 0.0)
 		arm_pivot.add_child(arm)
 
-		var forearm := MeshInstance3D.new()
-		var forearm_mesh := BoxMesh.new()
-		forearm_mesh.size = Vector3(0.14, 0.48, 0.14)
-		forearm.mesh = forearm_mesh
-		forearm.material_override = armor_mat
-		forearm.position = Vector3(0.0, -0.56, -0.16)
-		forearm.rotation.x = deg_to_rad(-12.0)
-		arm_pivot.add_child(forearm)
+		var hand := MeshInstance3D.new()
+		var hand_mesh := SphereMesh.new()
+		hand_mesh.radius = 0.085
+		hand_mesh.height = 0.17
+		hand.mesh = hand_mesh
+		hand.material_override = skin_mat
+		hand.scale = Vector3(0.9, 1.0, 0.8)
+		hand.position = Vector3(0.0, -0.74, 0.0)
+		arm_pivot.add_child(hand)
+
+		var thumb := MeshInstance3D.new()
+		var thumb_mesh := SphereMesh.new()
+		thumb_mesh.radius = 0.045
+		thumb_mesh.height = 0.09
+		thumb.mesh = thumb_mesh
+		thumb.material_override = skin_mat
+		thumb.position = Vector3(side * 0.07, -0.69, -0.015)
+		arm_pivot.add_child(thumb)
 		if side < 0.0:
 			_third_person_left_arm = arm_pivot
 		else:
 			_third_person_right_arm = arm_pivot
 
 		var leg_pivot := Node3D.new()
-		leg_pivot.position = Vector3(side * 0.17, 0.56, 0.0)
+		leg_pivot.position = Vector3(side * 0.17, 0.72, 0.0)
 		_third_person_body.add_child(leg_pivot)
 
 		var leg := MeshInstance3D.new()
@@ -456,6 +466,7 @@ func _update_third_person_animation(delta: float) -> void:
 	var airborne := not is_on_floor() and not is_noclip and not in_water
 
 	_third_person_torso.position.y = lerpf(_third_person_torso.position.y, 1.12 - crouch_amount * 0.22, clampf(delta * 10.0, 0.0, 1.0))
+	_third_person_torso.rotation.x = lerpf(_third_person_torso.rotation.x, deg_to_rad(-8.0) * crouch_amount, clampf(delta * 10.0, 0.0, 1.0))
 	_third_person_head.position.y = lerpf(_third_person_head.position.y, 1.68 - crouch_amount * 0.22 + sin(_third_person_phase * 0.5) * 0.018 * float(moving), clampf(delta * 10.0, 0.0, 1.0))
 	_third_person_hip.position.y = lerpf(_third_person_hip.position.y, 0.70 - crouch_amount * 0.22, clampf(delta * 10.0, 0.0, 1.0))
 	_third_person_left_eyebrow.position.y = lerpf(_third_person_left_eyebrow.position.y, 0.115 - crouch_amount * 0.028, clampf(delta * 12.0, 0.0, 1.0))
@@ -464,8 +475,8 @@ func _update_third_person_animation(delta: float) -> void:
 	_third_person_right_eyebrow.rotation.z = lerpf(_third_person_right_eyebrow.rotation.z, deg_to_rad(-8.0 + crouch_amount * 18.0), clampf(delta * 12.0, 0.0, 1.0))
 	_third_person_left_arm.position.y = lerpf(_third_person_left_arm.position.y, _third_person_left_arm_pivot_origin - crouch_amount * 0.22, clampf(delta * 10.0, 0.0, 1.0))
 	_third_person_right_arm.position.y = lerpf(_third_person_right_arm.position.y, _third_person_right_arm_pivot_origin - crouch_amount * 0.22, clampf(delta * 10.0, 0.0, 1.0))
-	_third_person_left_leg.position.y = lerpf(_third_person_left_leg.position.y, _third_person_left_leg_pivot_origin - crouch_amount * 0.22, clampf(delta * 10.0, 0.0, 1.0))
-	_third_person_right_leg.position.y = lerpf(_third_person_right_leg.position.y, _third_person_right_leg_pivot_origin - crouch_amount * 0.22, clampf(delta * 10.0, 0.0, 1.0))
+	_third_person_left_leg.position.y = lerpf(_third_person_left_leg.position.y, _third_person_left_leg_pivot_origin, clampf(delta * 10.0, 0.0, 1.0))
+	_third_person_right_leg.position.y = lerpf(_third_person_right_leg.position.y, _third_person_right_leg_pivot_origin, clampf(delta * 10.0, 0.0, 1.0))
 
 	var left_leg_target: float = opposite_swing if moving else 0.0
 	var right_leg_target: float = swing if moving else 0.0
