@@ -8,6 +8,7 @@ var _armor_label: Label
 var _noclip_badge: Label
 var _weapon_label: Label
 var _sub_label: Label
+var _ammo_label: Label
 var _prop_count_label: Label
 var _target_label: Label
 var _crosshair_dot: ColorRect
@@ -41,6 +42,11 @@ func bind_player(player: GModPlayer) -> void:
 		_target_label.text = txt
 		_target_label.visible = not txt.is_empty()
 		_crosshair_dot.color = Color(0.3, 0.85, 1.0) if not txt.is_empty() else Color(1, 1, 1, 0.85)
+	)
+	player.weapon_ammo_changed.connect(func(ammo: int, reserve: int, reloading: bool):
+		_ammo_label.visible = ammo >= 0
+		if ammo >= 0:
+			_ammo_label.text = "RELOADING" if reloading else "%d / %d" % [ammo, reserve]
 	)
 	player.underwater_changed.connect(func(is_under: bool):
 		if _underwater_fx:
@@ -205,6 +211,13 @@ func _build_hud() -> void:
 	_sub_label.add_theme_color_override("font_color", Color(0.68, 0.84, 1.0))
 	br_col.add_child(_sub_label)
 
+	_ammo_label = Label.new()
+	_ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ammo_label.add_theme_font_size_override("font_size", 18)
+	_ammo_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
+	_ammo_label.visible = false
+	br_col.add_child(_ammo_label)
+
 	_prop_count_label = Label.new()
 	_prop_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_prop_count_label.text = "Props: 0"
@@ -280,15 +293,15 @@ func _refresh_weapon_info() -> void:
 			_weapon_label.text = "Tool Gun: " + str(info.get("name", ""))
 			_sub_label.text = str(info.get("desc", ""))
 		SandboxManager.Weapon.CROWBAR:
-			_sub_label.text = "LMB: Swing & Smash"
+			_sub_label.text = "LMB: Swing | RMB: Heavy Knockback"
 		SandboxManager.Weapon.SMG:
-			_sub_label.text = "LMB: Full-Auto Fire"
+			_sub_label.text = "LMB: Full-Auto | RMB: 3-Round Burst | R: Reload"
 		SandboxManager.Weapon.SHOTGUN:
-			_sub_label.text = "LMB: Fire 8-pellet spread"
+			_sub_label.text = "LMB: 8-Pellet Spread | RMB: Slug | R: Reload"
 		SandboxManager.Weapon.AR2:
-			_sub_label.text = "Hold LMB: Full-Auto Pulse Fire"
+			_sub_label.text = "Hold LMB: Pulse Fire | RMB: Combine Ball | R: Reload"
 		SandboxManager.Weapon.CROSSBOW:
-			_sub_label.text = "LMB: Fire a high-damage bolt"
+			_sub_label.text = "LMB: Bolt | RMB: Explosive Bolt | R: Reload"
 
 	for i in _weapon_cards.size():
 		var sb := _make_box_style(
