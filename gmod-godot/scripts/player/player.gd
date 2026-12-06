@@ -68,6 +68,9 @@ var _crossbow_cd: float = 0.0
 var _crossbow_bolts: Array[Dictionary] = []
 var _rocket_cd: float = 0.0
 var _grenade_cd: float = 0.0
+var _pistol_cd: float = 0.0
+var _revolver_cd: float = 0.0
+var _awp_cd: float = 0.0
 var _rocket_projectiles: Array[Dictionary] = []
 var _grenade_projectiles: Array[Dictionary] = []
 var _bullet_mark_texture: Texture2D
@@ -81,6 +84,9 @@ var _magazine_sizes := {
 	SandboxManager.Weapon.CROSSBOW: 5,
 	SandboxManager.Weapon.ROCKET_LAUNCHER: 1,
 	SandboxManager.Weapon.GRENADE: 1,
+	SandboxManager.Weapon.PISTOL: 12,
+	SandboxManager.Weapon.REVOLVER: 6,
+	SandboxManager.Weapon.AWP: 5,
 }
 var _ammo: Dictionary = {}
 var _reserve_ammo: Dictionary = {}
@@ -102,6 +108,9 @@ func _ready() -> void:
 		SandboxManager.Weapon.CROSSBOW: 5,
 		SandboxManager.Weapon.ROCKET_LAUNCHER: 1,
 		SandboxManager.Weapon.GRENADE: 1,
+		SandboxManager.Weapon.PISTOL: 12,
+		SandboxManager.Weapon.REVOLVER: 6,
+		SandboxManager.Weapon.AWP: 5,
 	}
 	_reserve_ammo = {
 		SandboxManager.Weapon.SMG: 180,
@@ -110,6 +119,9 @@ func _ready() -> void:
 		SandboxManager.Weapon.CROSSBOW: 25,
 		SandboxManager.Weapon.ROCKET_LAUNCHER: 6,
 		SandboxManager.Weapon.GRENADE: 8,
+		SandboxManager.Weapon.PISTOL: 48,
+		SandboxManager.Weapon.REVOLVER: 24,
+		SandboxManager.Weapon.AWP: 20,
 	}
 
 	_capsule = CapsuleShape3D.new()
@@ -289,6 +301,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			SandboxManager.set_weapon(SandboxManager.Weapon.ROCKET_LAUNCHER)
 		elif Input.is_action_just_pressed("weapon_0"):
 			SandboxManager.set_weapon(SandboxManager.Weapon.GRENADE)
+		elif Input.is_action_just_pressed("weapon_pistol"):
+			SandboxManager.set_weapon(SandboxManager.Weapon.PISTOL)
+		elif Input.is_action_just_pressed("weapon_revolver"):
+			SandboxManager.set_weapon(SandboxManager.Weapon.REVOLVER)
+		elif Input.is_action_just_pressed("weapon_awp"):
+			SandboxManager.set_weapon(SandboxManager.Weapon.AWP)
 
 
 func _process(delta: float) -> void:
@@ -307,6 +325,12 @@ func _process(delta: float) -> void:
 		_rocket_cd -= delta
 	if _grenade_cd > 0.0:
 		_grenade_cd -= delta
+	if _pistol_cd > 0.0:
+		_pistol_cd -= delta
+	if _revolver_cd > 0.0:
+		_revolver_cd -= delta
+	if _awp_cd > 0.0:
+		_awp_cd -= delta
 	_update_rocket_projectiles(delta)
 	_update_grenade_projectiles(delta)
 
@@ -569,6 +593,15 @@ func _handle_primary_press() -> void:
 		SandboxManager.Weapon.GRENADE:
 			if _grenade_cd <= 0.0:
 				_fire_grenade()
+		SandboxManager.Weapon.PISTOL:
+			if _pistol_cd <= 0.0:
+				_fire_pistol()
+		SandboxManager.Weapon.REVOLVER:
+			if _revolver_cd <= 0.0:
+				_fire_revolver()
+		SandboxManager.Weapon.AWP:
+			if _awp_cd <= 0.0:
+				_fire_awp()
 
 
 func _handle_secondary_press() -> void:
@@ -1055,6 +1088,83 @@ func _fire_smg_burst() -> void:
 		get_tree().create_timer(i * 0.075).timeout.connect(_fire_smg)
 
 
+func _fire_pistol() -> void:
+	if not _consume_ammo():
+		return
+	_pistol_cd = 0.28
+	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.PISTOL)
+	SoundManager.play_3d("smg_fire", _camera.global_position, 1.18, -5.0)
+	_pitch = clampf(_pitch + 0.018, -1.52, 1.52)
+	_head.rotation.x = _pitch
+	var hit := _raycast(120.0, 1 | 4 | 8 | 16)
+	if hit.is_empty():
+		return
+	if _spawn_liquid_hit(hit, 0.55):
+		return
+	var muzzle := _viewmodel.get_muzzle_world_pos(SandboxManager.Weapon.PISTOL)
+	_spawn_tracer(muzzle, hit.position, Color(1.0, 0.72, 0.28), 0.52)
+	_spawn_impact_spark(hit.position, Color(1.0, 0.68, 0.26))
+	_spawn_bullet_decal(hit.position, hit.normal, 0.12, hit.collider)
+	var col = hit.collider
+	if col is RigidBody3D:
+		var rb := col as RigidBody3D
+		_damage_node(rb, 24.0, hit.position)
+	elif col is Node and col.has_method("take_damage"):
+		_damage_node(col, 24.0, hit.position)
+
+
+func _fire_revolver() -> void:
+	if not _consume_ammo():
+		return
+	_revolver_cd = 0.70
+	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.REVOLVER)
+	SoundManager.play_3d("smg_fire", _camera.global_position, 0.68, 2.0)
+	_pitch = clampf(_pitch + 0.045, -1.52, 1.52)
+	_head.rotation.x = _pitch
+	var hit := _raycast(150.0, 1 | 4 | 8 | 16)
+	if hit.is_empty():
+		return
+	if _spawn_liquid_hit(hit, 0.75):
+		return
+	var muzzle := _viewmodel.get_muzzle_world_pos(SandboxManager.Weapon.REVOLVER)
+	_spawn_tracer(muzzle, hit.position, Color(1.0, 0.46, 0.16), 0.72)
+	_spawn_impact_spark(hit.position, Color(1.0, 0.58, 0.18))
+	_spawn_bullet_decal(hit.position, hit.normal, 0.18, hit.collider)
+	var col = hit.collider
+	if col is RigidBody3D:
+		var rb := col as RigidBody3D
+		rb.apply_impulse((-_camera.global_basis.z.normalized()) * clampf(rb.mass * 55.0, 700.0, 2200.0), hit.position - rb.global_position)
+		_damage_node(rb, 55.0, hit.position)
+	elif col is Node and col.has_method("take_damage"):
+		_damage_node(col, 55.0, hit.position)
+
+
+func _fire_awp() -> void:
+	if not _consume_ammo():
+		return
+	_awp_cd = 1.45
+	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.AWP)
+	SoundManager.play_3d("smg_fire", _camera.global_position, 0.42, 4.0)
+	_pitch = clampf(_pitch + 0.085, -1.52, 1.52)
+	_head.rotation.x = _pitch
+	var hit := _raycast(300.0, 1 | 4 | 8 | 16)
+	if hit.is_empty():
+		return
+	if _spawn_liquid_hit(hit, 0.95):
+		return
+	var muzzle := _viewmodel.get_muzzle_world_pos(SandboxManager.Weapon.AWP)
+	_spawn_tracer(muzzle, hit.position, Color(0.78, 0.92, 1.0), 0.38)
+	_spawn_impact_spark(hit.position, Color(0.72, 0.88, 1.0))
+	_spawn_bullet_decal(hit.position, hit.normal, 0.16, hit.collider)
+	var col = hit.collider
+	if col is RigidBody3D:
+		var rb := col as RigidBody3D
+		rb.apply_impulse((-_camera.global_basis.z.normalized()) * clampf(rb.mass * 100.0, 1000.0, 4000.0), hit.position - rb.global_position)
+		_damage_node(rb, 100.0, hit.position)
+	elif col is Node and col.has_method("take_damage"):
+		_damage_node(col, 100.0, hit.position)
+
+
 func _fire_smg() -> void:
 	if not _consume_ammo():
 		return
@@ -1502,7 +1612,7 @@ func _spawn_custom_explosion_vfx(origin: Vector3, radius: float) -> void:
 	tw.chain().tween_callback(vfx.queue_free)
 
 
-func _spawn_tracer(from_pt: Vector3, to_pt: Vector3, col: Color) -> void:
+func _spawn_tracer(from_pt: Vector3, to_pt: Vector3, col: Color, width: float = 0.55) -> void:
 	var root := get_tree().current_scene
 	if not root:
 		return
@@ -1516,13 +1626,11 @@ func _spawn_tracer(from_pt: Vector3, to_pt: Vector3, col: Color) -> void:
 	cyl.bottom_radius = 0.014
 	cyl.height = dist
 	mi.mesh = cyl
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.emission_enabled = true
-	mat.emission = col
-	mat.emission_energy_multiplier = 4.0
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/bullet_tracer.gdshader")
+	mat.set_shader_parameter("tracer_color", col)
+	mat.set_shader_parameter("tracer_width", width)
+	mat.set_shader_parameter("progress", 0.0)
 	mi.material_override = mat
 	root.add_child(mi)
 	mi.global_position = (from_pt + to_pt) * 0.5
@@ -1533,7 +1641,9 @@ func _spawn_tracer(from_pt: Vector3, to_pt: Vector3, col: Color) -> void:
 	mi.global_basis = Basis(x, up, z)
 
 	var tw := mi.create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.09)
+	tw.set_parallel(true)
+	tw.tween_property(mat, "shader_parameter/progress", 1.0, 0.09)
+	tw.tween_property(mat, "shader_parameter/tracer_width", width * 0.15, 0.09)
 	tw.tween_callback(mi.queue_free)
 
 

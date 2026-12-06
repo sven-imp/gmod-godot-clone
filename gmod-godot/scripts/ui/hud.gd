@@ -241,6 +241,12 @@ func _build_hud() -> void:
 			key_label = "9"
 		elif i == SandboxManager.Weapon.GRENADE:
 			key_label = "0"
+		elif i == SandboxManager.Weapon.PISTOL:
+			key_label = "F1"
+		elif i == SandboxManager.Weapon.REVOLVER:
+			key_label = "F2"
+		elif i == SandboxManager.Weapon.AWP:
+			key_label = "F3"
 		lbl.text = "%s. %s" % [key_label, SandboxManager.WEAPON_NAMES[i]]
 		lbl.add_theme_font_size_override("font_size", 13)
 		card.add_child(lbl)
@@ -311,6 +317,12 @@ func _refresh_weapon_info() -> void:
 			_sub_label.text = "LMB: Fire Rocket | Direct impact detonation | R: Reload"
 		SandboxManager.Weapon.GRENADE:
 			_sub_label.text = "LMB: Throw Grenade | 3.5s fuse | R: Reload"
+		SandboxManager.Weapon.PISTOL:
+			_sub_label.text = "LMB: Semi-Auto | R: Reload"
+		SandboxManager.Weapon.REVOLVER:
+			_sub_label.text = "LMB: Heavy Shot | R: Reload"
+		SandboxManager.Weapon.AWP:
+			_sub_label.text = "LMB: Long-Range Shot | R: Reload"
 
 	for i in _weapon_cards.size():
 		var sb := _make_box_style(

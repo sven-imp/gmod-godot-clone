@@ -50,6 +50,9 @@ func _ready() -> void:
 	_build_crossbow()
 	_build_rocket_launcher()
 	_build_grenade()
+	_build_pistol()
+	_build_revolver()
+	_build_awp()
 	set_weapon(SandboxManager.current_weapon)
 
 
@@ -115,6 +118,15 @@ func trigger_fire_anim(weapon_idx: int) -> void:
 		SandboxManager.Weapon.GRAVGUN:
 			_recoil_z = 0.085
 			_recoil_pitch = 0.09
+		SandboxManager.Weapon.PISTOL:
+			_recoil_z = 0.055
+			_recoil_pitch = 0.055
+		SandboxManager.Weapon.REVOLVER:
+			_recoil_z = 0.095
+			_recoil_pitch = 0.11
+		SandboxManager.Weapon.AWP:
+			_recoil_z = 0.16
+			_recoil_pitch = 0.14
 		_:
 			_recoil_z = 0.035
 
@@ -649,3 +661,59 @@ func _build_grenade() -> void:
 	_part(root, _cyl(0.055, 0.055, 0.05, 12), steel, Vector3(0.02, 0.055, -0.12))
 	_part(root, _box(Vector3(0.075, 0.018, 0.05)), steel, Vector3(0.02, 0.09, -0.12))
 	_add_gloved_hand(root, Vector3(0.02, -0.11, -0.04), Vector3(16, 0, 0), true)
+
+
+func _build_pistol() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	_models[SandboxManager.Weapon.PISTOL] = root
+	var steel := _mat(Color(0.28, 0.30, 0.32), 0.82, 0.28)
+	var dark := _mat(Color(0.08, 0.09, 0.10), 0.28, 0.68)
+	_part(root, _box(Vector3(0.065, 0.075, 0.24)), steel, Vector3(0.02, 0.015, -0.18))
+	_part(root, _box(Vector3(0.058, 0.14, 0.075)), dark, Vector3(0.02, -0.105, -0.055), Vector3(12, 0, 0))
+	_part(root, _box(Vector3(0.050, 0.018, 0.12)), dark, Vector3(0.02, 0.062, -0.20))
+	_add_gloved_hand(root, Vector3(0.02, -0.12, -0.03), Vector3(16, 0, 0), true)
+	var muzzle := Marker3D.new()
+	muzzle.position = Vector3(0.02, 0.052, -0.32)
+	root.add_child(muzzle)
+	_muzzle_points[SandboxManager.Weapon.PISTOL] = muzzle
+
+
+func _build_revolver() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	_models[SandboxManager.Weapon.REVOLVER] = root
+	var steel := _mat(Color(0.42, 0.44, 0.46), 0.88, 0.22)
+	var wood := _mat(Color(0.34, 0.16, 0.07), 0.08, 0.48)
+	var dark := _mat(Color(0.10, 0.11, 0.12), 0.38, 0.58)
+	_part(root, _cyl(0.052, 0.052, 0.18, 12), steel, Vector3(0.02, 0.025, -0.18), Vector3(90, 0, 0))
+	_part(root, _cyl(0.038, 0.038, 0.17, 12), dark, Vector3(0.02, 0.025, -0.34), Vector3(90, 0, 0))
+	_part(root, _box(Vector3(0.085, 0.15, 0.075)), wood, Vector3(0.02, -0.105, -0.04), Vector3(12, 0, 0))
+	_add_gloved_hand(root, Vector3(0.02, -0.12, -0.02), Vector3(16, 0, 0), true)
+	var muzzle := Marker3D.new()
+	muzzle.position = Vector3(0.02, 0.025, -0.43)
+	root.add_child(muzzle)
+	_muzzle_points[SandboxManager.Weapon.REVOLVER] = muzzle
+
+
+func _build_awp() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	_models[SandboxManager.Weapon.AWP] = root
+	var green := _mat(Color(0.22, 0.34, 0.18), 0.48, 0.48)
+	var steel := _mat(Color(0.38, 0.42, 0.44), 0.86, 0.26)
+	var dark := _mat(Color(0.08, 0.09, 0.09), 0.30, 0.70)
+	var optic_glass := _mat(Color(0.14, 0.48, 0.72), 0.25, 0.12, 0.5, 0.72)
+	_part(root, _box(Vector3(0.075, 0.09, 0.52)), green, Vector3(0.02, 0.005, -0.18))
+	_part(root, _cyl(0.018, 0.018, 0.62, 12), steel, Vector3(0.02, 0.012, -0.64), Vector3(90, 0, 0))
+	_part(root, _cyl(0.028, 0.028, 0.08, 12), dark, Vector3(0.02, 0.012, -0.97), Vector3(90, 0, 0))
+	_part(root, _box(Vector3(0.058, 0.17, 0.11)), green, Vector3(0.02, -0.12, 0.02), Vector3(14, 0, 0))
+	_part(root, _cyl(0.035, 0.035, 0.20, 12), dark, Vector3(0.02, 0.105, -0.18), Vector3(90, 0, 0))
+	_part(root, _cyl(0.052, 0.052, 0.06, 16), dark, Vector3(0.02, 0.105, -0.29), Vector3(90, 0, 0))
+	_part(root, _cyl(0.043, 0.043, 0.02, 16), optic_glass, Vector3(0.02, 0.105, -0.32), Vector3(90, 0, 0))
+	_add_gloved_hand(root, Vector3(0.02, -0.10, 0.02), Vector3(12, 0, 0), true)
+	_add_gloved_hand(root, Vector3(-0.02, -0.05, -0.52), Vector3(8, -12, 0), false)
+	var muzzle := Marker3D.new()
+	muzzle.position = Vector3(0.02, 0.012, -1.01)
+	root.add_child(muzzle)
+	_muzzle_points[SandboxManager.Weapon.AWP] = muzzle
