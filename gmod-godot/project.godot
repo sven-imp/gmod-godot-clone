@@ -12,7 +12,7 @@ config_version=5
 
 config/name="GMod Godot"
 config/description="Garry's Mod Sandbox Recreation in Godot 4.7 (gm_construct, Physgun, Gravgun, Toolgun, Spawnmenu, Ragdolls)"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
