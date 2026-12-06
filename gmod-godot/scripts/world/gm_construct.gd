@@ -20,6 +20,7 @@ func _ready() -> void:
 	_build_white_room()
 	_build_garage()
 	_build_water_pool()
+	_build_mirror()
 
 	props_container = Node3D.new()
 	props_container.name = "Props"
@@ -284,6 +285,15 @@ func _build_garage() -> void:
 	_make_static_box(Vector3(0.5, 1.4, 8.0), Vector3(cx - 8.0, 5.1, cz), dev)
 
 
+func _build_mirror() -> void:
+	var mirror := ConstructMirror.new()
+	mirror.name = "ConstructMirror"
+	mirror.position = Vector3(30.0, 3.5, -31.2)
+	mirror.size = Vector2(6.0, 5.0)
+	mirror.texture_size = Vector2i(512, 512)
+	add_child(mirror)
+
+
 func _build_water_pool() -> void:
 	# Recessed water pool at (-24, 0, 22), size 24 x 22
 	var cx := -24.0
@@ -397,3 +407,68 @@ func _spawn_starter_props() -> void:
 	PropFactory.spawn_prop("wheel", Vector3(20, 0.8, 15), props_container, false)
 	PropFactory.spawn_prop("sawblade", Vector3(22, 0.7, 15.5), props_container, false)
 	PropFactory.spawn_prop("companion_cube", Vector3(30, 0.8, -24), props_container, false)
+
+
+class ConstructMirror extends Node3D:
+	var size: Vector2 = Vector2(6.0, 5.0)
+	var texture_size: Vector2i = Vector2i(512, 512)
+
+	var _viewport: SubViewport
+	var _camera: Camera3D
+	var _mesh: MeshInstance3D
+
+	func _ready() -> void:
+		_viewport = SubViewport.new()
+		_viewport.name = "MirrorViewport"
+		_viewport.size = texture_size
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_viewport.world_3d = get_world_3d()
+		add_child(_viewport)
+
+		_camera = Camera3D.new()
+		_camera.name = "MirrorCamera"
+		_camera.fov = SandboxManager.camera_fov
+		_camera.near = 0.01
+		_camera.far = 400.0
+		_viewport.add_child(_camera)
+
+		_mesh = MeshInstance3D.new()
+		_mesh.name = "MirrorSurface"
+		var plane := PlaneMesh.new()
+		plane.size = size
+		plane.subdivide_width = 1
+		plane.subdivide_depth = 1
+		_mesh.mesh = plane
+
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = _viewport.get_texture()
+		mat.metallic = 0.55
+		mat.roughness = 0.12
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+		_mesh.material_override = mat
+		add_child(_mesh)
+
+	func _process(_delta: float) -> void:
+		var players := get_tree().get_nodes_in_group("player")
+		if players.is_empty():
+			return
+		var player := players[0] as GModPlayer
+		if player == null:
+			return
+		var source := player.get("_camera") as Camera3D
+		if source == null:
+			return
+
+		var plane_z := global_position.z
+		var source_pos := source.global_position
+		var reflected_pos := Vector3(source_pos.x, source_pos.y, plane_z * 2.0 - source_pos.z)
+		var source_forward := -source.global_basis.z.normalized()
+		var reflected_target := Vector3(
+			source_pos.x + source_forward.x,
+			source_pos.y + source_forward.y,
+			plane_z * 2.0 - (source_pos.z + source_forward.z)
+		)
+
+		_camera.global_position = reflected_pos
+		_camera.look_at(reflected_target, Vector3.UP)
+		_camera.fov = source.fov

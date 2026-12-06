@@ -99,7 +99,10 @@ func _build_ui() -> void:
 		map_select.add_item(SandboxManager.MAP_NAMES[map_id], map_select.item_count)
 		map_select.set_item_metadata(map_select.item_count - 1, map_id)
 	map_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map_select.select(0 if SandboxManager.current_map == "gm_construct" else 1)
+	for i in map_select.item_count:
+		if str(map_select.get_item_metadata(i)) == SandboxManager.current_map:
+			map_select.select(i)
+			break
 	map_select.item_selected.connect(func(index: int):
 		SandboxManager.current_map = str(map_select.get_item_metadata(index))
 		set_open(false)
