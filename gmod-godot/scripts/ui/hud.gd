@@ -251,6 +251,8 @@ func _build_hud() -> void:
 			key_label = "F4"
 		elif i == SandboxManager.Weapon.AIR_HORN:
 			key_label = "F5"
+		elif i == SandboxManager.Weapon.SMOKE_GRENADE:
+			key_label = "F6"
 		lbl.text = "%s. %s" % [key_label, SandboxManager.WEAPON_NAMES[i]]
 		lbl.add_theme_font_size_override("font_size", 13)
 		card.add_child(lbl)
@@ -278,7 +280,7 @@ func _build_hud() -> void:
 	root.add_child(_hints_panel)
 
 	var hint_lbl := Label.new()
-	hint_lbl.text = "[Q] Spawnmenu  |  [1-8] Weapons  |  [V] Noclip  |  [F] Flashlight  |  [P] Third-person  |  [Z] Undo  |  [T] Thrusters  |  [H] Hide"
+	hint_lbl.text = "[Q] Spawnmenu  |  [1-9, 0, F1-F6] Weapons  |  [V] Noclip  |  [F] Flashlight  |  [P] Third-person  |  [Z] Undo  |  [T] Thrusters  |  [H] Hide"
 	hint_lbl.add_theme_font_size_override("font_size", 12)
 	hint_lbl.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96))
 	_hints_panel.add_child(hint_lbl)
@@ -318,9 +320,11 @@ func _refresh_weapon_info() -> void:
 		SandboxManager.Weapon.CROSSBOW:
 			_sub_label.text = "LMB: Bolt | RMB: Explosive Bolt | R: Reload"
 		SandboxManager.Weapon.ROCKET_LAUNCHER:
-			_sub_label.text = "LMB: Fire Rocket | Direct impact detonation | R: Reload"
+			_sub_label.text = "LMB: Fire Rocket | Blast-jump on detonation | R: Reload"
 		SandboxManager.Weapon.GRENADE:
 			_sub_label.text = "LMB: Throw Grenade | 3.5s fuse | R: Reload"
+		SandboxManager.Weapon.SMOKE_GRENADE:
+			_sub_label.text = "LMB: Throw Smoke Grenade | 2.2s fuse | R: Reload"
 		SandboxManager.Weapon.PISTOL:
 			_sub_label.text = "LMB: Semi-Auto | R: Reload"
 		SandboxManager.Weapon.REVOLVER:

@@ -69,6 +69,7 @@ var _crossbow_cd: float = 0.0
 var _crossbow_bolts: Array[Dictionary] = []
 var _rocket_cd: float = 0.0
 var _grenade_cd: float = 0.0
+var _smoke_grenade_cd: float = 0.0
 var _pistol_cd: float = 0.0
 var _revolver_cd: float = 0.0
 var _awp_cd: float = 0.0
@@ -76,6 +77,7 @@ var _awp_scoped: bool = false
 var _third_person: bool = false
 var _rocket_projectiles: Array[Dictionary] = []
 var _grenade_projectiles: Array[Dictionary] = []
+var _smoke_grenade_projectiles: Array[Dictionary] = []
 var _banana_projectiles: Array[Dictionary] = []
 var _banana_cd: float = 0.0
 var _air_horn_cd: float = 0.0
@@ -90,6 +92,7 @@ var _magazine_sizes := {
 	SandboxManager.Weapon.CROSSBOW: 5,
 	SandboxManager.Weapon.ROCKET_LAUNCHER: 1,
 	SandboxManager.Weapon.GRENADE: 1,
+	SandboxManager.Weapon.SMOKE_GRENADE: 2,
 	SandboxManager.Weapon.PISTOL: 12,
 	SandboxManager.Weapon.REVOLVER: 6,
 	SandboxManager.Weapon.AWP: 5,
@@ -114,6 +117,7 @@ func _ready() -> void:
 		SandboxManager.Weapon.CROSSBOW: 5,
 		SandboxManager.Weapon.ROCKET_LAUNCHER: 1,
 		SandboxManager.Weapon.GRENADE: 1,
+		SandboxManager.Weapon.SMOKE_GRENADE: 2,
 		SandboxManager.Weapon.PISTOL: 12,
 		SandboxManager.Weapon.REVOLVER: 6,
 		SandboxManager.Weapon.AWP: 5,
@@ -125,6 +129,7 @@ func _ready() -> void:
 		SandboxManager.Weapon.CROSSBOW: 25,
 		SandboxManager.Weapon.ROCKET_LAUNCHER: 6,
 		SandboxManager.Weapon.GRENADE: 8,
+		SandboxManager.Weapon.SMOKE_GRENADE: 6,
 		SandboxManager.Weapon.PISTOL: 48,
 		SandboxManager.Weapon.REVOLVER: 24,
 		SandboxManager.Weapon.AWP: 20,
@@ -450,6 +455,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			SandboxManager.set_weapon(SandboxManager.Weapon.BANANA_LAUNCHER)
 		elif Input.is_action_just_pressed("weapon_air_horn"):
 			SandboxManager.set_weapon(SandboxManager.Weapon.AIR_HORN)
+		elif Input.is_action_just_pressed("weapon_smoke_grenade"):
+			SandboxManager.set_weapon(SandboxManager.Weapon.SMOKE_GRENADE)
 
 
 func _process(delta: float) -> void:
@@ -485,6 +492,8 @@ func _process(delta: float) -> void:
 		_rocket_cd -= delta
 	if _grenade_cd > 0.0:
 		_grenade_cd -= delta
+	if _smoke_grenade_cd > 0.0:
+		_smoke_grenade_cd -= delta
 	if _pistol_cd > 0.0:
 		_pistol_cd -= delta
 	if _revolver_cd > 0.0:
@@ -497,6 +506,7 @@ func _process(delta: float) -> void:
 		_air_horn_cd -= delta
 	_update_rocket_projectiles(delta)
 	_update_grenade_projectiles(delta)
+	_update_smoke_grenade_projectiles(delta)
 	_update_banana_projectiles(delta)
 
 	if _reloading:
@@ -781,6 +791,9 @@ func _handle_primary_press() -> void:
 		SandboxManager.Weapon.GRENADE:
 			if _grenade_cd <= 0.0:
 				_fire_grenade()
+		SandboxManager.Weapon.SMOKE_GRENADE:
+			if _smoke_grenade_cd <= 0.0:
+				_fire_smoke_grenade()
 		SandboxManager.Weapon.PISTOL:
 			if _pistol_cd <= 0.0:
 				_fire_pistol()
@@ -858,6 +871,7 @@ func _handle_reload() -> void:
 	_reloading = true
 	_reload_time = 1.35 if weapon != SandboxManager.Weapon.SHOTGUN else 1.8
 	_reload_weapon = weapon
+	SoundManager.play_ui("reload_start", randf_range(0.94, 1.06), -3.0)
 	SandboxManager.notify("Reloading " + SandboxManager.WEAPON_NAMES[weapon], "info")
 	_emit_weapon_ammo()
 
@@ -875,7 +889,7 @@ func _finish_reload() -> void:
 	_reloading = false
 	_reload_time = 0.0
 	_reload_weapon = -1
-	SoundManager.play_ui("ui_click", 0.85)
+	SoundManager.play_ui("reload_finish", randf_range(0.96, 1.04), -2.0)
 	SandboxManager.notify("Reloaded", "info")
 	_emit_weapon_ammo()
 
@@ -1679,6 +1693,56 @@ func _fire_grenade() -> void:
 	})
 
 
+func _fire_smoke_grenade() -> void:
+	if not _consume_ammo():
+		return
+	_smoke_grenade_cd = 0.65
+	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.SMOKE_GRENADE)
+	SoundManager.play_ui("ui_click", 0.78)
+
+	var root := get_tree().current_scene
+	if not root:
+		return
+	var grenade := Node3D.new()
+	var body := MeshInstance3D.new()
+	var body_mesh := CylinderMesh.new()
+	body_mesh.top_radius = 0.105
+	body_mesh.bottom_radius = 0.105
+	body_mesh.height = 0.24
+	body_mesh.radial_segments = 16
+	body.mesh = body_mesh
+	var body_mat := StandardMaterial3D.new()
+	body_mat.albedo_color = Color(0.30, 0.39, 0.22)
+	body_mat.metallic = 0.24
+	body_mat.roughness = 0.58
+	body.material_override = body_mat
+	grenade.add_child(body)
+
+	var band := MeshInstance3D.new()
+	var band_mesh := CylinderMesh.new()
+	band_mesh.top_radius = 0.108
+	band_mesh.bottom_radius = 0.108
+	band_mesh.height = 0.045
+	band_mesh.radial_segments = 16
+	band.mesh = band_mesh
+	band.position.y = -0.035
+	var band_mat := StandardMaterial3D.new()
+	band_mat.albedo_color = Color(0.78, 0.68, 0.26)
+	band_mat.metallic = 0.48
+	band_mat.roughness = 0.4
+	band.material_override = band_mat
+	grenade.add_child(band)
+
+	root.add_child(grenade)
+	var direction := (-_camera.global_basis.z + Vector3.UP * 0.24).normalized()
+	grenade.global_position = _camera.global_position + direction * 0.8
+	_smoke_grenade_projectiles.append({
+		"node": grenade,
+		"velocity": direction * 18.0,
+		"lifetime": 2.2,
+	})
+
+
 func _update_rocket_projectiles(delta: float) -> void:
 	var active: Array[Dictionary] = []
 	for state in _rocket_projectiles:
@@ -1687,7 +1751,7 @@ func _update_rocket_projectiles(delta: float) -> void:
 			continue
 		var lifetime: float = state.get("lifetime", 0.0) - delta
 		if lifetime <= 0.0:
-			_explode_at(rocket.global_position, 7.0, 150.0)
+			_explode_at(rocket.global_position, 7.0, 150.0, true)
 			rocket.queue_free()
 			continue
 		var velocity: Vector3 = state.get("velocity", Vector3.ZERO)
@@ -1696,7 +1760,7 @@ func _update_rocket_projectiles(delta: float) -> void:
 		query.exclude = [get_rid()]
 		var hit := get_world_3d().direct_space_state.intersect_ray(query)
 		if not hit.is_empty():
-			_explode_at(hit.position, 7.0, 150.0)
+			_explode_at(hit.position, 7.0, 150.0, true)
 			rocket.queue_free()
 			continue
 		rocket.global_position = next_position
@@ -1734,6 +1798,35 @@ func _update_grenade_projectiles(delta: float) -> void:
 		state["lifetime"] = lifetime
 		active.append(state)
 	_grenade_projectiles = active
+
+
+func _update_smoke_grenade_projectiles(delta: float) -> void:
+	var active: Array[Dictionary] = []
+	for state in _smoke_grenade_projectiles:
+		var grenade := state.get("node") as Node3D
+		if not is_instance_valid(grenade):
+			continue
+		var lifetime: float = state.get("lifetime", 0.0) - delta
+		if lifetime <= 0.0:
+			SmokeVolume.spawn(get_tree().current_scene, grenade.global_position)
+			grenade.queue_free()
+			continue
+		var velocity: Vector3 = state.get("velocity", Vector3.ZERO)
+		velocity.y -= SandboxManager.BASE_GRAVITY * delta
+		var next_position := grenade.global_position + velocity * delta
+		var query := PhysicsRayQueryParameters3D.create(grenade.global_position, next_position, 1 | 4 | 8 | 16)
+		query.exclude = [get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty():
+			var normal: Vector3 = hit.normal
+			velocity = (velocity - normal * 2.0 * velocity.dot(normal)) * 0.52
+			next_position = hit.position + normal * 0.035
+		grenade.global_position = next_position
+		grenade.rotate(Vector3.UP, velocity.length() * delta * 2.8)
+		state["velocity"] = velocity
+		state["lifetime"] = lifetime
+		active.append(state)
+	_smoke_grenade_projectiles = active
 
 
 func _fire_banana(burst: bool = false) -> void:
@@ -1882,11 +1975,20 @@ func _get_prop_label(prop_id: String) -> String:
 	return prop_id
 
 
-func _explode_at(origin: Vector3, radius: float, damage: float) -> void:
+func _explode_at(origin: Vector3, radius: float, damage: float, rocket_blast: bool = false) -> void:
 	_spawn_custom_explosion_vfx(origin, radius)
 	_spawn_impact_spark(origin, Color(1.0, 0.38, 0.12))
 	SoundManager.play_3d("explosion", origin, randf_range(0.92, 1.08), 0.0, radius * 12.0)
 	DestructibleWorldPiece.damage_in_radius(origin, radius, damage)
+	if rocket_blast:
+		var player_offset := global_position - origin
+		var player_distance := player_offset.length()
+		if player_distance < radius:
+			var falloff := 1.0 - player_distance / radius
+			var launch_direction := player_offset.normalized()
+			launch_direction.y = maxf(launch_direction.y, 0.65)
+			velocity += launch_direction.normalized() * (27.0 * falloff)
+			take_damage(roundi(damage * falloff * 0.35))
 	for node in get_tree().get_nodes_in_group("physics_props"):
 		if not is_instance_valid(node) or not node is Node3D:
 			continue
