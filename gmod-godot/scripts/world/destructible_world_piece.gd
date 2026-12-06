@@ -23,12 +23,39 @@ static func damage_in_radius(origin: Vector3, radius: float, damage: float) -> v
 		var node := piece as DestructibleWorldPiece
 		if node._destroyed:
 			continue
-		var offset := node.global_position - origin
-		var dist := offset.length()
+		var dist := node._distance_to_origin(origin)
 		if dist >= radius:
 			continue
 		var falloff := 1.0 - (dist / radius)
 		node.take_damage(damage * falloff, origin)
+
+
+func _distance_to_origin(origin: Vector3) -> float:
+	var closest_distance := INF
+	var found_box := false
+
+	for child in get_children():
+		if not child is CollisionShape3D:
+			continue
+		var collision := child as CollisionShape3D
+		if not collision.shape is BoxShape3D:
+			continue
+		found_box = true
+		var box := collision.shape as BoxShape3D
+		var box_transform := collision.global_transform
+		var local_origin := box_transform.affine_inverse() * origin
+		var half_size := box.size * 0.5
+		var closest := Vector3(
+			clampf(local_origin.x, -half_size.x, half_size.x),
+			clampf(local_origin.y, -half_size.y, half_size.y),
+			clampf(local_origin.z, -half_size.z, half_size.z)
+		)
+		var distance := (box_transform * closest - origin).length()
+		closest_distance = minf(closest_distance, distance)
+
+	if found_box:
+		return closest_distance
+	return (global_position - origin).length()
 
 
 func configure(size: Vector3) -> void:
