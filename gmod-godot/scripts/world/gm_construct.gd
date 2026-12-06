@@ -435,6 +435,7 @@ class ConstructMirror extends Node3D:
 		_camera.near = 0.01
 		_camera.far = 400.0
 		_camera.set_cull_mask_value(2, false)
+		_camera.set_cull_mask_value(3, true)
 		_viewport.add_child(_camera)
 
 		_mesh = MeshInstance3D.new()

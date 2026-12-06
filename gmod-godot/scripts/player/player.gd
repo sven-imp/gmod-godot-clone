@@ -143,6 +143,7 @@ func _ready() -> void:
 	_camera.fov = SandboxManager.camera_fov
 	_camera.far = 400.0
 	_camera.near = 0.01
+	_camera.set_cull_mask_value(3, false)
 	_head.add_child(_camera)
 
 	_flashlight = SpotLight3D.new()
@@ -160,6 +161,8 @@ func _ready() -> void:
 	_viewmodel = WeaponViewmodel.new()
 	_camera.add_child(_viewmodel)
 	_build_third_person_body()
+	_set_third_person_body_layer(3)
+	_third_person_body.visible = true
 	_bullet_mark_texture = _make_bullet_mark_texture()
 
 	_physgun_beam = PhysgunBeam.new()
@@ -231,7 +234,8 @@ func toggle_third_person() -> void:
 	_third_person = not _third_person
 	_viewmodel.visible = not _third_person and not _awp_scoped
 	if _third_person_body:
-		_third_person_body.visible = _third_person
+		_third_person_body.visible = true
+		_set_third_person_body_layer(1 if _third_person else 3)
 	SandboxManager.notify("Third-person " + ("ON" if _third_person else "OFF"), "info")
 
 
@@ -247,7 +251,7 @@ func is_third_person() -> bool:
 func _build_third_person_body() -> void:
 	_third_person_body = Node3D.new()
 	_third_person_body.name = "ThirdPersonModel"
-	_third_person_body.visible = false
+	_third_person_body.visible = true
 	add_child(_third_person_body)
 
 	var suit_mat := StandardMaterial3D.new()
@@ -330,6 +334,19 @@ func _build_third_person_body() -> void:
 		boot.material_override = armor_mat
 		boot.position = Vector3(side * 0.17, 0.08, -0.07)
 		_third_person_body.add_child(boot)
+
+
+func _set_third_person_body_layer(layer: int) -> void:
+	if _third_person_body == null:
+		return
+	_set_visual_layer(_third_person_body, layer)
+
+
+func _set_visual_layer(node: Node, layer: int) -> void:
+	if node is VisualInstance3D:
+		(node as VisualInstance3D).set_layer_mask(1 << (layer - 1))
+	for child in node.get_children():
+		_set_visual_layer(child, layer)
 
 
 func _on_weapon_changed(weapon_idx: int) -> void:
