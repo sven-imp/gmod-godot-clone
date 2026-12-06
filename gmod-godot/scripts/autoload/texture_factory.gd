@@ -86,6 +86,18 @@ func make_pbr_surface(
 	return mat
 
 
+func make_grass_shader_material(uv_scale: Vector2 = Vector2(48, 48)) -> ShaderMaterial:
+	var b := _get_bundle("grass")
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/grass.gdshader")
+	mat.set_shader_parameter("albedo_texture", b["albedo"])
+	mat.set_shader_parameter("normal_texture", b["normal"])
+	mat.set_shader_parameter("roughness_texture", b["roughness"])
+	mat.set_shader_parameter("ao_texture", b["ao"])
+	mat.set_shader_parameter("uv_scale", uv_scale)
+	return mat
+
+
 func _get_bundle(tex_name: String) -> Dictionary:
 	if _bundles.has(tex_name):
 		return _bundles[tex_name]

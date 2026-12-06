@@ -149,6 +149,7 @@ func _build_ui() -> void:
 		"Controls:\n"
 		+ "WASD: Move | Shift: Sprint | Ctrl: Crouch | Space: Jump\n"
 		+ "V: Noclip | F: Flashlight | Q: Spawnmenu | Z: Undo\n"
+		+"` (backtick): Developer console | H: Toggle hints\n"
 		+ "1: Physgun (LMB Grab, RMB Freeze, E+Mouse Rotate, Wheel Dist)\n"
 		+ "2: Gravity Gun (RMB Pull, LMB Punt) | 3: Tool Gun | T: Thrusters\n"
 		+ "4: Crowbar | 5: 9mm SMG | 6: Pump Shotgun | 7: AR2 | 8: Crossbow\n"
