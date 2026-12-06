@@ -152,8 +152,7 @@ func _execute(command_line: String) -> String:
 		"hp", "health":
 			if _player:
 				var hp := 100 if parts.size() < 2 else clampi(parts[1].to_int(), 0, 100)
-				_player.health = hp
-				_player.health_changed.emit(_player.health, _player.armor)
+				_player.set_health(hp)
 				return "Health set to %d" % hp
 			return "No player"
 		"armor":
