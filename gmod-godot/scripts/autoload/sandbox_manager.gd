@@ -79,11 +79,14 @@ const PROP_CATALOG := [
 	{"id": "blue_barrel", "name": "Blue Barrel", "category": "Containers", "color": Color(0.18, 0.45, 0.82), "desc": "Light plastic drum"},
 	{"id": "oil_drum", "name": "Oil Drum", "category": "Containers", "color": Color(0.32, 0.36, 0.38), "desc": "Heavy industrial steel drum"},
 	{"id": "traffic_cone", "name": "Traffic Cone", "category": "Containers", "color": Color(0.95, 0.42, 0.08), "desc": "Orange safety cone"},
+	{"id": "gas_can", "name": "Gas Can", "category": "Containers", "color": Color(0.78, 0.22, 0.14), "desc": "Red fuel can | Flammable"},
 	# Furniture
 	{"id": "sofa", "name": "Classic Couch", "category": "Furniture", "color": Color(0.62, 0.24, 0.22), "desc": "Comfy living room sofa"},
 	{"id": "table", "name": "Wooden Table", "category": "Furniture", "color": Color(0.58, 0.40, 0.24), "desc": "4-legged workshop table"},
 	{"id": "chair", "name": "Office Chair", "category": "Furniture", "color": Color(0.24, 0.28, 0.34), "desc": "Simple prop chair"},
 	{"id": "bathtub", "name": "Bathtub", "category": "Furniture", "color": Color(0.92, 0.94, 0.96), "desc": "Classic GMod thruster-mobile tub"},
+	{"id": "floor_lamp", "name": "Floor Lamp", "category": "Furniture", "color": Color(0.92, 0.82, 0.48), "desc": "Portable point light"},
+	{"id": "wall_lamp", "name": "Wall Lamp", "category": "Furniture", "color": Color(0.92, 0.82, 0.48), "desc": "Directional wall light"},
 	# Fun & Physics
 	{"id": "bouncy_ball", "name": "Bouncy Ball", "category": "Fun & Physics", "color": Color(0.22, 0.88, 0.35), "desc": "Super bouncy! Press E to eat (+5 HP)"},
 	{"id": "wheel", "name": "Tire / Wheel", "category": "Fun & Physics", "color": Color(0.18, 0.18, 0.20), "desc": "Heavy rubber wheel"},
@@ -145,6 +148,7 @@ func _setup_input_map() -> void:
 	_bind_key("thruster_fire", KEY_T)
 	_bind_key("pause", KEY_ESCAPE)
 	_bind_key("toggle_hints", KEY_H)
+	_bind_key("toggle_third_person", KEY_P)
 	_bind_key("weapon_1", KEY_1)
 	_bind_key("weapon_2", KEY_2)
 	_bind_key("weapon_3", KEY_3)
@@ -334,7 +338,7 @@ func execute_console_command(command_line: String) -> String:
 	var command := str(parts[0]).to_lower()
 	match command:
 		"help", "?":
-			return "Commands: help, clear, god [0|1], noclip [0|1], gravity <0-4>, sv_gravity <0-4>, fov <65-110>, sensitivity <0.5-6>, heal [amount], hp <0-100>, armor <0-100>, cleanup, unfreeze, undo, map <gm_construct|gm_flatgrass>, quit"
+			return "Commands: help, clear, god [0|1], noclip [0|1], thirdperson [0|1], gravity <0-4>, sv_gravity <0-4>, fov <65-110>, sensitivity <0.5-6>, heal [amount], hp <0-100>, armor <0-100>, cleanup, unfreeze, undo, map <gm_construct|gm_flatgrass>, quit"
 		"clear":
 			return "__CLEAR__"
 		"god", "godmode":

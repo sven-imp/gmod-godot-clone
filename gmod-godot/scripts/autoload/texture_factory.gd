@@ -365,6 +365,14 @@ func _gen_crate_pbr(base: Color) -> Dictionary:
 					c = c.darkened(0.28)
 					hv = 0.18
 					av = 0.45
+				elif (x % 64) < 3:
+					c = c.darkened(0.18)
+					hv = 0.28
+					av = 0.58
+				elif (x > 116 and x < 140) or (y > 116 and y < 140):
+					c = base.lightened(0.12)
+					hv = 0.68
+					rv = 0.62
 			if x == 22 or x == size - 23 or y == 22 or y == size - 23:
 				c = c.darkened(0.32)
 				hv = 0.25

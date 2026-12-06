@@ -216,7 +216,15 @@ func _break_into_debris() -> void:
 	queue_free()
 
 
-func _on_body_entered(_body: Node) -> void:
+func _on_body_entered(body: Node) -> void:
+	if prop_id == "sawblade" and _impact_cooldown <= 0.0 and _last_speed > 2.0:
+		_impact_cooldown = 0.12
+		if body is GModPlayer:
+			(body as GModPlayer).take_damage(clampi(int(_last_speed * 2.0), 12, 40))
+		elif body.has_method("take_damage"):
+			body.take_damage(clampf(_last_speed * 1.8, 8.0, 45.0), global_position)
+		SoundManager.play_3d("crowbar_hit", global_position, randf_range(1.15, 1.35), -4.0)
+
 	if _impact_cooldown <= 0.0 and _last_speed > 3.2:
 		_impact_cooldown = 0.16
 		var pitch := clampf(1.15 - mass * 0.012, 0.65, 1.35)

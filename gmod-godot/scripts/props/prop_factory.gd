@@ -35,6 +35,8 @@ static func _create_prop_node(prop_id: String) -> PropBase:
 	match prop_id:
 		"explosive_barrel":
 			rb = ExplosiveBarrel.new()
+		"gas_can":
+			rb = GasCan.new()
 		"bouncy_ball":
 			rb = BouncyBall.new()
 		_:
@@ -99,12 +101,23 @@ static func _create_prop_node(prop_id: String) -> PropBase:
 		"bouncy_ball":
 			rb.mass = 3.5
 			_build_bouncy_ball(rb)
+		"gas_can":
+			rb.mass = 9.0
+			rb.flammable = true
+			rb.max_health = 28.0
+			_build_gas_can(rb)
 		"wheel":
 			rb.mass = 22.0
 			_build_wheel(rb)
 		"sawblade":
 			rb.mass = 15.0
 			_build_sawblade(rb)
+		"floor_lamp":
+			rb.mass = 8.0
+			_build_floor_lamp(rb)
+		"wall_lamp":
+			rb.mass = 5.0
+			_build_wall_lamp(rb)
 		"companion_cube":
 			rb.mass = 25.0
 			_build_companion_cube(rb)
@@ -293,6 +306,42 @@ static func _build_bouncy_ball(rb: PropBase) -> void:
 	rb.add_child(cs)
 
 
+static func _build_gas_can(rb: PropBase) -> void:
+	var body := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.58, 0.72, 0.34)
+	body.mesh = bm
+	var mat := TextureFactory.make_pbr_surface(Color(0.75, 0.12, 0.08), "metal_plate", 0.38, 0.55, Vector2(2, 2), 0.55)
+	body.material_override = mat
+	rb.add_child(body)
+
+	var handle := MeshInstance3D.new()
+	var ht := TorusMesh.new()
+	ht.inner_radius = 0.11
+	ht.outer_radius = 0.16
+	handle.mesh = ht
+	handle.scale = Vector3(0.8, 1.0, 0.35)
+	handle.position = Vector3(0, 0.48, 0)
+	handle.material_override = mat
+	rb.add_child(handle)
+
+	var cap := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.055
+	cm.bottom_radius = 0.065
+	cm.height = 0.09
+	cap.mesh = cm
+	cap.material_override = mat
+	cap.position = Vector3(0.19, 0.31, -0.08)
+	rb.add_child(cap)
+
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.58, 0.72, 0.34)
+	cs.shape = bs
+	rb.add_child(cs)
+
+
 static func _build_wheel(rb: PropBase) -> void:
 	var tire := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
@@ -354,6 +403,85 @@ static func _build_sawblade(rb: PropBase) -> void:
 	csh.radius = 0.52
 	csh.height = 0.05
 	cs.shape = csh
+	rb.add_child(cs)
+	rb.angular_velocity = Vector3(0, 12.0, 0)
+
+
+static func _build_floor_lamp(rb: PropBase) -> void:
+	var metal := TextureFactory.make_pbr_surface(Color(0.18, 0.20, 0.22), "brushed_metal", 0.32, 0.75)
+	var shade_mat := TextureFactory.make_pbr_surface(Color(0.92, 0.78, 0.48), "fabric", 0.6, 0.0)
+
+	_add_box(rb, Vector3(0.58, 0.055, 0.58), metal, Vector3(0, -0.72, 0))
+	var pole := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.035
+	pm.bottom_radius = 0.035
+	pm.height = 1.25
+	pole.mesh = pm
+	pole.position = Vector3(0, -0.08, 0)
+	pole.material_override = metal
+	rb.add_child(pole)
+
+	var shade := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.28
+	sm.bottom_radius = 0.42
+	sm.height = 0.42
+	shade.mesh = sm
+	shade.position = Vector3(0, 0.62, 0)
+	shade.material_override = shade_mat
+	rb.add_child(shade)
+
+	var bulb := OmniLight3D.new()
+	bulb.light_color = Color(1.0, 0.82, 0.54)
+	bulb.light_energy = 3.2
+	bulb.omni_range = 10.0
+	bulb.shadow_enabled = true
+	bulb.position = Vector3(0, 0.58, 0)
+	rb.add_child(bulb)
+
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.58, 1.55, 0.58)
+	cs.shape = bs
+	cs.position = Vector3(0, -0.05, 0)
+	rb.add_child(cs)
+
+
+static func _build_wall_lamp(rb: PropBase) -> void:
+	var metal := TextureFactory.make_pbr_surface(Color(0.18, 0.20, 0.22), "brushed_metal", 0.32, 0.75)
+	var shade_mat := TextureFactory.make_pbr_surface(Color(0.96, 0.84, 0.58), "fabric", 0.55, 0.0)
+
+	var bracket := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.42, 0.08, 0.12)
+	bracket.mesh = bm
+	bracket.material_override = metal
+	rb.add_child(bracket)
+
+	var shade := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.15
+	sm.bottom_radius = 0.24
+	sm.height = 0.28
+	shade.mesh = sm
+	shade.position = Vector3(0, -0.12, -0.14)
+	shade.rotation.x = PI * 0.5
+	shade.material_override = shade_mat
+	rb.add_child(shade)
+
+	var bulb := OmniLight3D.new()
+	bulb.light_color = Color(1.0, 0.86, 0.62)
+	bulb.light_energy = 2.8
+	bulb.omni_range = 8.0
+	bulb.shadow_enabled = true
+	bulb.position = Vector3(0, -0.12, -0.18)
+	rb.add_child(bulb)
+
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.42, 0.32, 0.28)
+	cs.shape = bs
 	rb.add_child(cs)
 
 

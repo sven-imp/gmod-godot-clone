@@ -274,7 +274,7 @@ func _build_hud() -> void:
 	root.add_child(_hints_panel)
 
 	var hint_lbl := Label.new()
-	hint_lbl.text = "[Q] Spawnmenu  |  [1-8] Weapons  |  [V] Noclip  |  [F] Flashlight  |  [Z] Undo  |  [T] Thrusters  |  [H] Hide"
+	hint_lbl.text = "[Q] Spawnmenu  |  [1-8] Weapons  |  [V] Noclip  |  [F] Flashlight  |  [P] Third-person  |  [Z] Undo  |  [T] Thrusters  |  [H] Hide"
 	hint_lbl.add_theme_font_size_override("font_size", 12)
 	hint_lbl.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96))
 	_hints_panel.add_child(hint_lbl)

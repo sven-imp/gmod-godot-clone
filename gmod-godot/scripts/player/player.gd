@@ -72,6 +72,7 @@ var _pistol_cd: float = 0.0
 var _revolver_cd: float = 0.0
 var _awp_cd: float = 0.0
 var _awp_scoped: bool = false
+var _third_person: bool = false
 var _rocket_projectiles: Array[Dictionary] = []
 var _grenade_projectiles: Array[Dictionary] = []
 var _bullet_mark_texture: Texture2D
@@ -219,6 +220,21 @@ func is_flashlight_enabled() -> bool:
 	return _flashlight_enabled
 
 
+func toggle_third_person() -> void:
+	_third_person = not _third_person
+	_viewmodel.visible = not _third_person and not _awp_scoped
+	SandboxManager.notify("Third-person " + ("ON" if _third_person else "OFF"), "info")
+
+
+func set_third_person(enabled: bool) -> void:
+	if _third_person != enabled:
+		toggle_third_person()
+
+
+func is_third_person() -> bool:
+	return _third_person
+
+
 func _on_weapon_changed(weapon_idx: int) -> void:
 	_release_physgun()
 	_release_gravgun()
@@ -277,6 +293,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_noclip()
 		elif Input.is_action_just_pressed("flashlight"):
 			toggle_flashlight()
+		elif Input.is_action_just_pressed("toggle_third_person"):
+			toggle_third_person()
 		elif Input.is_action_just_pressed("undo"):
 			SandboxManager.undo_last()
 		elif Input.is_action_just_pressed("use"):
@@ -317,6 +335,20 @@ func _process(delta: float) -> void:
 	if _awp_scoped and SandboxManager.current_weapon == SandboxManager.Weapon.AWP:
 		target_fov = 18.0
 	_camera.fov = lerpf(_camera.fov, target_fov, delta * 10.0)
+	if _third_person:
+		var origin := _head.global_position
+		var forward := -_head.global_basis.z.normalized()
+		var desired := origin + _head.global_basis.z.normalized() * 3.2 + _head.global_basis.x.normalized() * 0.55
+		var query := PhysicsRayQueryParameters3D.create(origin, desired, 1 | 4 | 8)
+		query.exclude = [get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		var distance := 3.2
+		if not hit.is_empty():
+			distance = clampf(origin.distance_to(hit.position) - 0.12, 0.45, 3.2)
+		var target_pos := Vector3(0.55, 0.12, distance)
+		_camera.position = _camera.position.lerp(target_pos, clampf(delta * 12.0, 0.0, 1.0))
+	else:
+		_camera.position = _camera.position.lerp(Vector3.ZERO, clampf(delta * 12.0, 0.0, 1.0))
 	if _smg_cd > 0.0:
 		_smg_cd -= delta
 	if _shotgun_cd > 0.0:
