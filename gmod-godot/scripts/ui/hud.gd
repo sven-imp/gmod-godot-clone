@@ -236,7 +236,12 @@ func _build_hud() -> void:
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.1, 0.14, 0.78), 5))
 		var lbl := Label.new()
-		lbl.text = "%d. %s" % [i + 1, SandboxManager.WEAPON_NAMES[i]]
+		var key_label := str(i + 1)
+		if i == SandboxManager.Weapon.ROCKET_LAUNCHER:
+			key_label = "9"
+		elif i == SandboxManager.Weapon.GRENADE:
+			key_label = "0"
+		lbl.text = "%s. %s" % [key_label, SandboxManager.WEAPON_NAMES[i]]
 		lbl.add_theme_font_size_override("font_size", 13)
 		card.add_child(lbl)
 		_weapon_strip.add_child(card)
@@ -302,6 +307,10 @@ func _refresh_weapon_info() -> void:
 			_sub_label.text = "Hold LMB: Pulse Fire | RMB: Combine Ball | R: Reload"
 		SandboxManager.Weapon.CROSSBOW:
 			_sub_label.text = "LMB: Bolt | RMB: Explosive Bolt | R: Reload"
+		SandboxManager.Weapon.ROCKET_LAUNCHER:
+			_sub_label.text = "LMB: Fire Rocket | Direct impact detonation | R: Reload"
+		SandboxManager.Weapon.GRENADE:
+			_sub_label.text = "LMB: Throw Grenade | 3.5s fuse | R: Reload"
 
 	for i in _weapon_cards.size():
 		var sb := _make_box_style(

@@ -48,6 +48,8 @@ func _ready() -> void:
 	_build_shotgun()
 	_build_ar2()
 	_build_crossbow()
+	_build_rocket_launcher()
+	_build_grenade()
 	set_weapon(SandboxManager.current_weapon)
 
 
@@ -104,6 +106,12 @@ func trigger_fire_anim(weapon_idx: int) -> void:
 		SandboxManager.Weapon.CROSSBOW:
 			_recoil_z = 0.12
 			_recoil_pitch = 0.08
+		SandboxManager.Weapon.ROCKET_LAUNCHER:
+			_recoil_z = 0.18
+			_recoil_pitch = 0.14
+		SandboxManager.Weapon.GRENADE:
+			_recoil_z = 0.06
+			_swing_phase = 0.7
 		SandboxManager.Weapon.GRAVGUN:
 			_recoil_z = 0.085
 			_recoil_pitch = 0.09
@@ -610,3 +618,34 @@ func _build_crossbow() -> void:
 	muzzle.position = Vector3(0, 0.025, -0.58)
 	root.add_child(muzzle)
 	_muzzle_points[SandboxManager.Weapon.CROSSBOW] = muzzle
+
+
+func _build_rocket_launcher() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	_models[SandboxManager.Weapon.ROCKET_LAUNCHER] = root
+	var olive := _mat(Color(0.28, 0.34, 0.22), 0.62, 0.48)
+	var steel := _mat(Color(0.42, 0.44, 0.40), 0.82, 0.30)
+	var dark := _mat(Color(0.10, 0.11, 0.10), 0.30, 0.68)
+	_part(root, _cyl(0.075, 0.075, 0.58, 16), olive, Vector3(0, 0.02, -0.26), Vector3(90, 0, 0))
+	_part(root, _cyl(0.078, 0.078, 0.035, 16), dark, Vector3(0, 0.02, -0.57), Vector3(90, 0, 0))
+	_part(root, _cyl(0.025, 0.025, 0.18, 12), steel, Vector3(0.085, 0.075, -0.20), Vector3(90, 0, 0))
+	_part(root, _box(Vector3(0.07, 0.15, 0.12)), dark, Vector3(0, -0.10, 0.02), Vector3(18, 0, 0))
+	_add_gloved_hand(root, Vector3(0.01, -0.09, 0.04), Vector3(12, 0, 0), true)
+	_add_gloved_hand(root, Vector3(-0.02, -0.04, -0.36), Vector3(8, -12, 0), false)
+	var muzzle := Marker3D.new()
+	muzzle.position = Vector3(0, 0.02, -0.60)
+	root.add_child(muzzle)
+	_muzzle_points[SandboxManager.Weapon.ROCKET_LAUNCHER] = muzzle
+
+
+func _build_grenade() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	_models[SandboxManager.Weapon.GRENADE] = root
+	var olive := _mat(Color(0.22, 0.36, 0.18), 0.48, 0.56)
+	var steel := _mat(Color(0.38, 0.42, 0.36), 0.72, 0.38)
+	_part(root, _cyl(0.105, 0.105, 0.18, 16), olive, Vector3(0.02, -0.06, -0.12))
+	_part(root, _cyl(0.055, 0.055, 0.05, 12), steel, Vector3(0.02, 0.055, -0.12))
+	_part(root, _box(Vector3(0.075, 0.018, 0.05)), steel, Vector3(0.02, 0.09, -0.12))
+	_add_gloved_hand(root, Vector3(0.02, -0.11, -0.04), Vector3(16, 0, 0), true)
