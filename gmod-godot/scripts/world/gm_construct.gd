@@ -10,6 +10,7 @@ const WATER_HALF_SIZE := Vector2(11.7, 10.7)
 var props_container: Node3D
 var constraints_container: Node3D
 var _water_mat: ShaderMaterial
+var _mirror_occlusion_body: StaticBody3D
 
 
 func _ready() -> void:
@@ -257,8 +258,9 @@ func _build_white_room() -> void:
 	var mirror_occlusion_wall := _make_static_box(
 		Vector3(16, 7.2, 0.5), Vector3(cx, 3.6, cz - 8.0), white
 	)
+	_mirror_occlusion_body = mirror_occlusion_wall
 	var mirror_occlusion_mesh := mirror_occlusion_wall.get_child(0) as MeshInstance3D
-	mirror_occlusion_mesh.set_layer_mask_value(2, true)
+	mirror_occlusion_mesh.set_layer_mask(1 << 1)
 	_make_static_box(Vector3(16, 7.2, 0.5), Vector3(cx, 3.6, cz + 8.0), white)
 	# Wide doorway facing west toward plaza
 	_make_static_box(Vector3(0.5, 7.2, 5.0), Vector3(cx - 8.0, 3.6, cz - 5.5), white)
@@ -297,6 +299,7 @@ func _build_mirror() -> void:
 	mirror.position = Vector3(30.0, 3.5, -31.72)
 	mirror.size = Vector2(6.0, 5.0)
 	mirror.texture_size = Vector2i(768, 640)
+	mirror.occlusion_body = _mirror_occlusion_body
 	add_child(mirror)
 
 
@@ -419,6 +422,7 @@ func _spawn_starter_props() -> void:
 class ConstructMirror extends Node3D:
 	var size: Vector2 = Vector2(6.0, 5.0)
 	var texture_size: Vector2i = Vector2i(768, 640)
+	var occlusion_body: StaticBody3D
 
 	var _viewport: SubViewport
 	var _camera: Camera3D
@@ -428,7 +432,7 @@ class ConstructMirror extends Node3D:
 		_viewport = SubViewport.new()
 		_viewport.name = "MirrorViewport"
 		_viewport.size = texture_size
-		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_viewport.world_3d = get_world_3d()
 		add_child(_viewport)
 
@@ -462,16 +466,24 @@ class ConstructMirror extends Node3D:
 	func _process(_delta: float) -> void:
 		var players := get_tree().get_nodes_in_group("player")
 		if players.is_empty():
+			_set_visible_to_player(false)
 			return
 		var player := players[0] as GModPlayer
 		if player == null:
+			_set_visible_to_player(false)
 			return
 		var source := player.get("_camera") as Camera3D
 		if source == null:
+			_set_visible_to_player(false)
 			return
 
 		var plane_z := global_position.z
 		var source_pos := source.global_position
+		var can_see := _player_can_see_mirror(source, source_pos)
+		_set_visible_to_player(can_see)
+		if not can_see:
+			return
+
 		var reflected_pos := Vector3(source_pos.x, source_pos.y, plane_z * 2.0 - source_pos.z)
 		var source_forward := -source.global_basis.z.normalized()
 		var reflected_target := Vector3(
@@ -483,3 +495,31 @@ class ConstructMirror extends Node3D:
 		_camera.global_position = reflected_pos
 		_camera.look_at(reflected_target, Vector3.UP)
 		_camera.fov = source.fov
+
+	func _set_visible_to_player(visible_to_player: bool) -> void:
+		if _mesh:
+			_mesh.visible = visible_to_player
+		if _viewport:
+			_viewport.render_target_update_mode = (
+				SubViewport.UPDATE_ALWAYS
+				if visible_to_player
+				else SubViewport.UPDATE_DISABLED
+			)
+
+	func _player_can_see_mirror(source: Camera3D, source_pos: Vector3) -> bool:
+		if not source.is_position_in_frustum(global_position):
+			return false
+
+		var to_mirror := global_position - source_pos
+		var source_forward := -source.global_basis.z.normalized()
+		if to_mirror.normalized().dot(source_forward) <= 0.05:
+			return false
+
+		var query := PhysicsRayQueryParameters3D.create(source_pos, global_position)
+		query.collision_mask = 1 | 4 | 8
+		query.exclude = [source.get_parent().get_parent().get_rid()]
+		if occlusion_body:
+			query.exclude.append(occlusion_body.get_rid())
+
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		return hit.is_empty()
