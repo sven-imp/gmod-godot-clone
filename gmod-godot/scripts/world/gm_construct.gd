@@ -11,6 +11,7 @@ var props_container: Node3D
 var constraints_container: Node3D
 var _water_mat: ShaderMaterial
 var _mirror_occlusion_body: StaticBody3D
+var _building_structure: bool = false
 
 
 func _ready() -> void:
@@ -144,6 +145,8 @@ func _make_static_box(
 	sb.rotation_degrees = rot_deg
 	sb.add_to_group("world_geometry")
 	sb.add_to_group(surface_group)
+	if _building_structure:
+		sb.add_to_group("building_structure")
 	sb.configure(size)
 
 	var mi := MeshInstance3D.new()
@@ -200,6 +203,7 @@ func _build_terrain_and_plaza() -> void:
 
 
 func _build_tall_building() -> void:
+	_building_structure = true
 	# Iconic multi-story construct building at (-28, 0, -28)
 	var cx := -28.0
 	var cz := -28.0
@@ -252,7 +256,9 @@ func _build_tall_building() -> void:
 
 		# Interior ramp up to next floor along left side
 		var ramp_dir := 1.0 if f % 2 == 0 else -1.0
+		_building_structure = false
 		_make_static_box(Vector3(3.4, 0.35, 11.4), Vector3(cx - 6.2, by + floor_h * 0.5, cz), trim, "surface_concrete", Vector3(26.0 * ramp_dir, 0, 0))
+		_building_structure = true
 
 		# Interior room light
 		var light := OmniLight3D.new()
@@ -268,9 +274,11 @@ func _build_tall_building() -> void:
 	_make_static_box(Vector3(w, 1.1, 0.5), Vector3(cx, ry + 0.55, cz + d * 0.5), trim)
 	_make_static_box(Vector3(0.5, 1.1, d), Vector3(cx - w * 0.5, ry + 0.55, cz), trim)
 	_make_static_box(Vector3(0.5, 1.1, d), Vector3(cx + w * 0.5, ry + 0.55, cz), trim)
+	_building_structure = false
 
 
 func _build_dark_room() -> void:
+	_building_structure = true
 	# Famous gm_construct Dark Room tucked beside the tall building at (-45, 0, -28)
 	var cx := -45.0
 	var cz := -28.0
@@ -283,6 +291,7 @@ func _build_dark_room() -> void:
 	_make_static_box(Vector3(5.5, 5.0, 0.6), Vector3(cx - 4.25, 2.5, cz + 7.0), dark)
 	_make_static_box(Vector3(5.5, 5.0, 0.6), Vector3(cx + 4.25, 2.5, cz + 7.0), dark)
 	_make_static_box(Vector3(3.0, 1.6, 0.6), Vector3(cx, 4.2, cz + 7.0), dark)
+	_building_structure = false
 
 	# Dim eerie red beacon inside the dark room
 	var eerie := OmniLight3D.new()
@@ -294,6 +303,7 @@ func _build_dark_room() -> void:
 
 
 func _build_white_room() -> void:
+	_building_structure = true
 	# Famous gm_construct White Room (photo/building studio) at (30, 0, -24)
 	var cx := 30.0
 	var cz := -24.0
@@ -312,6 +322,7 @@ func _build_white_room() -> void:
 	_make_static_box(Vector3(0.5, 7.2, 5.0), Vector3(cx - 8.0, 3.6, cz - 5.5), white)
 	_make_static_box(Vector3(0.5, 7.2, 5.0), Vector3(cx - 8.0, 3.6, cz + 5.5), white)
 	_make_static_box(Vector3(0.5, 2.4, 6.0), Vector3(cx - 8.0, 6.0, cz), white)
+	_building_structure = false
 
 	for lx in [-3.5, 3.5]:
 		var sl := OmniLight3D.new()
@@ -323,6 +334,7 @@ func _build_white_room() -> void:
 
 
 func _build_garage() -> void:
+	_building_structure = true
 	# Concrete workshop / garage at (30, 0, 14)
 	var cx := 30.0
 	var cz := 14.0
@@ -337,6 +349,7 @@ func _build_garage() -> void:
 	_make_static_box(Vector3(0.5, 5.8, 3.0), Vector3(cx - 8.0, 2.9, cz - 5.5), conc)
 	_make_static_box(Vector3(0.5, 5.8, 3.0), Vector3(cx - 8.0, 2.9, cz + 5.5), conc)
 	_make_static_box(Vector3(0.5, 1.4, 8.0), Vector3(cx - 8.0, 5.1, cz), dev)
+	_building_structure = false
 
 
 func _build_mirror() -> void:

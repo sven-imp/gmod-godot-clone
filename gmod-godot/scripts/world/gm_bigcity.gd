@@ -165,14 +165,18 @@ func _build_city() -> void:
 		var depth := 22.0
 		var height := 10.0 + float((block_index * 7) % 42)
 		var mat := brick if block_index % 3 == 0 else (concrete if block_index % 3 == 1 else dark_concrete)
-		_make_static_box(Vector3(width, height, depth), Vector3(center.x, height * 0.5, center.y), mat)
-		_make_static_box(Vector3(width + 0.8, 0.7, depth + 0.8), Vector3(center.x, height + 0.35, center.y), dev)
+		var building := _make_static_box(Vector3(width, height, depth), Vector3(center.x, height * 0.5, center.y), mat)
+		building.add_to_group("building_structure")
+		var roof := _make_static_box(Vector3(width + 0.8, 0.7, depth + 0.8), Vector3(center.x, height + 0.35, center.y), dev)
+		roof.add_to_group("building_structure")
 
 		# A few roof structures make the skyline and rooftops more interesting.
 		if block_index % 2 == 0:
-			_make_static_box(Vector3(5.0, 3.0, 5.0), Vector3(center.x - 6.0, height + 1.5, center.y), concrete)
+			var rooftop := _make_static_box(Vector3(5.0, 3.0, 5.0), Vector3(center.x - 6.0, height + 1.5, center.y), concrete)
+			rooftop.add_to_group("building_structure")
 		if block_index % 4 == 0:
-			_make_static_box(Vector3(7.0, 1.8, 4.0), Vector3(center.x + 5.0, height + 0.9, center.y + 4.0), brick)
+			var rooftop_addition := _make_static_box(Vector3(7.0, 1.8, 4.0), Vector3(center.x + 5.0, height + 0.9, center.y + 4.0), brick)
+			rooftop_addition.add_to_group("building_structure")
 
 	# Perimeter walls keep the city bounded and readable.
 	_make_static_box(Vector3(240, 14.0, 2.0), Vector3(0, 6.0, -120), concrete)
