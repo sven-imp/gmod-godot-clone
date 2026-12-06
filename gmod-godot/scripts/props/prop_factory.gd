@@ -40,6 +40,8 @@ static func _create_prop_node(prop_id: String) -> PropBase:
 	match prop_id:
 		"wood_crate":
 			rb.mass = 18.0
+			rb.max_health = 72.0
+			rb.breakable_wood = true
 			rb.flammable = true
 			_add_box(rb, Vector3(0.9, 0.9, 0.9), TextureFactory.make_material("wood_crate", Vector2.ONE, 0.85))
 		"metal_crate":
@@ -47,6 +49,8 @@ static func _create_prop_node(prop_id: String) -> PropBase:
 			_add_box(rb, Vector3(1.0, 1.0, 1.0), TextureFactory.make_material("metal_plate", Vector2.ONE, 0.45, 0.6))
 		"wood_plank":
 			rb.mass = 12.0
+			rb.max_health = 48.0
+			rb.breakable_wood = true
 			rb.flammable = true
 			_add_box(rb, Vector3(2.8, 0.12, 0.45), TextureFactory.make_material("wood_plank", Vector2(2, 1), 0.85))
 		"metal_plate":
@@ -76,6 +80,8 @@ static func _create_prop_node(prop_id: String) -> PropBase:
 			_build_sofa(rb)
 		"table":
 			rb.mass = 28.0
+			rb.max_health = 90.0
+			rb.breakable_wood = true
 			rb.flammable = true
 			_build_table(rb)
 		"chair":

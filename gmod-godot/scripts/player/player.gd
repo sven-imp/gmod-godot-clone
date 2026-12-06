@@ -1,7 +1,7 @@
 class_name GModPlayer
 extends CharacterBody3D
 
-## First-person Source-style player controller with Physgun, Gravity Gun, Toolgun, Crowbar, SMG, and Noclip.
+## First-person Source-style player controller with sandbox tools and firearms.
 
 signal health_changed(hp: int, armor: int)
 signal noclip_changed(enabled: bool)
@@ -61,6 +61,10 @@ var _dup_color: Color = Color.WHITE
 var _smg_cd: float = 0.0
 var _shotgun_cd: float = 0.0
 var _crowbar_cd: float = 0.0
+var _ar2_cd: float = 0.0
+var _crossbow_cd: float = 0.0
+var _crossbow_bolts: Array[Dictionary] = []
+var _bullet_mark_texture: Texture2D
 var _last_thruster_sfx: bool = false
 var _is_underwater: bool = false
 
@@ -100,6 +104,7 @@ func _ready() -> void:
 
 	_viewmodel = WeaponViewmodel.new()
 	_camera.add_child(_viewmodel)
+	_bullet_mark_texture = _make_bullet_mark_texture()
 
 	_physgun_beam = PhysgunBeam.new()
 	add_child(_physgun_beam)
@@ -224,6 +229,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			SandboxManager.set_weapon(SandboxManager.Weapon.SMG)
 		elif Input.is_action_just_pressed("weapon_6"):
 			SandboxManager.set_weapon(SandboxManager.Weapon.SHOTGUN)
+		elif Input.is_action_just_pressed("weapon_7"):
+			SandboxManager.set_weapon(SandboxManager.Weapon.AR2)
+		elif Input.is_action_just_pressed("weapon_8"):
+			SandboxManager.set_weapon(SandboxManager.Weapon.CROSSBOW)
 
 
 func _process(delta: float) -> void:
@@ -234,10 +243,17 @@ func _process(delta: float) -> void:
 		_shotgun_cd -= delta
 	if _crowbar_cd > 0.0:
 		_crowbar_cd -= delta
+	if _ar2_cd > 0.0:
+		_ar2_cd -= delta
+	if _crossbow_cd > 0.0:
+		_crossbow_cd -= delta
 
 	if not ui_open and SandboxManager.current_weapon == SandboxManager.Weapon.SMG and Input.is_action_pressed("primary_fire"):
 		if _smg_cd <= 0.0:
 			_fire_smg()
+	if not ui_open and SandboxManager.current_weapon == SandboxManager.Weapon.AR2 and Input.is_action_pressed("primary_fire"):
+		if _ar2_cd <= 0.0:
+			_fire_ar2()
 
 	var thruster_on := (SandboxManager.thrusters_firing or Input.is_action_pressed("thruster_fire")) and not SandboxManager.active_thrusters.is_empty()
 	if thruster_on != _last_thruster_sfx:
@@ -261,6 +277,7 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_update_crossbow_bolts(delta)
 	if is_noclip:
 		_process_noclip(delta)
 	else:
@@ -468,6 +485,12 @@ func _handle_primary_press() -> void:
 		SandboxManager.Weapon.SHOTGUN:
 			if _shotgun_cd <= 0.0:
 				_fire_shotgun()
+		SandboxManager.Weapon.AR2:
+			if _ar2_cd <= 0.0:
+				_fire_ar2()
+		SandboxManager.Weapon.CROSSBOW:
+			if _crossbow_cd <= 0.0:
+				_fire_crossbow()
 
 
 func _handle_secondary_press() -> void:
@@ -868,6 +891,7 @@ func _fire_smg() -> void:
 	var muzzle := _viewmodel.get_muzzle_world_pos(SandboxManager.Weapon.SMG)
 	_spawn_tracer(muzzle, hit.position, Color(1.0, 0.85, 0.45))
 	_spawn_impact_spark(hit.position, Color(1.0, 0.78, 0.35))
+	_spawn_bullet_decal(hit.position, hit.normal, 0.13, hit.collider)
 
 	var col = hit.collider
 	if col is RigidBody3D:
@@ -900,14 +924,135 @@ func _fire_shotgun() -> void:
 		var hit := get_world_3d().direct_space_state.intersect_ray(query)
 		if hit.is_empty():
 			continue
-		_spawn_liquid_hit(hit, 0.85)
+		if _spawn_liquid_hit(hit, 0.85):
+			continue
 		_spawn_tracer(muzzle, hit.position, Color(1.0, 0.72, 0.28))
+		_spawn_bullet_decal(hit.position, hit.normal, 0.16, hit.collider)
 		var col = hit.collider
 		if col is RigidBody3D:
 			var rb := col as RigidBody3D
 			rb.apply_impulse(direction * 65.0, hit.position - rb.global_position)
 			if rb.has_method("take_damage"):
 				rb.take_damage(10.0, hit.position)
+
+
+func _fire_ar2() -> void:
+	_ar2_cd = 0.14
+	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.AR2)
+	SoundManager.play_3d("ar2_fire", _camera.global_position, randf_range(0.95, 1.05), -2.0)
+	_pitch = clampf(_pitch + 0.009, -1.52, 1.52)
+	_head.rotation.x = _pitch
+
+	var hit := _raycast(130.0, 1 | 4 | 8 | 16)
+	if hit.is_empty() or _spawn_liquid_hit(hit, 0.5):
+		return
+	var muzzle := _viewmodel.get_muzzle_world_pos(SandboxManager.Weapon.AR2)
+	_spawn_tracer(muzzle, hit.position, Color(0.46, 0.86, 1.0))
+	_spawn_impact_spark(hit.position, Color(0.42, 0.82, 1.0))
+	_spawn_bullet_decal(hit.position, hit.normal, 0.14, hit.collider)
+
+	var col = hit.collider
+	if col is RigidBody3D:
+		var rb := col as RigidBody3D
+		if rb is PropBase and not (rb as PropBase).is_frozen:
+			rb.sleeping = false
+			rb.apply_impulse((-_camera.global_basis.z.normalized()) * 175.0, hit.position - rb.global_position)
+		if rb.has_method("take_damage"):
+			rb.take_damage(28.0, hit.position)
+
+
+func _fire_crossbow() -> void:
+	_crossbow_cd = 0.85
+	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.CROSSBOW)
+	SoundManager.play_3d("crossbow_fire", _camera.global_position, randf_range(0.94, 1.06), -1.0)
+
+	var root := get_tree().current_scene
+	if not root:
+		return
+	var bolt := Node3D.new()
+	var shaft := MeshInstance3D.new()
+	var shaft_mesh := CylinderMesh.new()
+	shaft_mesh.top_radius = 0.012
+	shaft_mesh.bottom_radius = 0.018
+	shaft_mesh.height = 0.78
+	shaft.mesh = shaft_mesh
+	shaft.rotation.x = -PI * 0.5
+	var shaft_mat := StandardMaterial3D.new()
+	shaft_mat.albedo_color = Color(0.62, 0.66, 0.7)
+	shaft_mat.metallic = 0.82
+	shaft_mat.roughness = 0.28
+	shaft.material_override = shaft_mat
+	bolt.add_child(shaft)
+	var tip := MeshInstance3D.new()
+	var tip_mesh := CylinderMesh.new()
+	tip_mesh.top_radius = 0.0
+	tip_mesh.bottom_radius = 0.034
+	tip_mesh.height = 0.13
+	tip.mesh = tip_mesh
+	tip.rotation.x = -PI * 0.5
+	tip.position.z = -0.43
+	tip.material_override = shaft_mat
+	bolt.add_child(tip)
+	root.add_child(bolt)
+
+	var direction := -_camera.global_basis.z.normalized()
+	bolt.global_position = _viewmodel.get_muzzle_world_pos(SandboxManager.Weapon.CROSSBOW)
+	var up := Vector3.RIGHT if absf(direction.dot(Vector3.UP)) > 0.98 else Vector3.UP
+	bolt.look_at(bolt.global_position + direction, up)
+	_crossbow_bolts.append({
+		"node": bolt,
+		"velocity": direction * 72.0,
+		"lifetime": 8.0,
+	})
+
+
+func _update_crossbow_bolts(delta: float) -> void:
+	var active_bolts: Array[Dictionary] = []
+	for bolt_state in _crossbow_bolts:
+		var bolt = bolt_state.get("node") as Node3D
+		if not is_instance_valid(bolt):
+			continue
+		var lifetime: float = bolt_state.get("lifetime", 0.0) - delta
+		if lifetime <= 0.0:
+			bolt.queue_free()
+			continue
+
+		var velocity: Vector3 = bolt_state.get("velocity", Vector3.ZERO)
+		velocity.y -= 2.4 * delta
+		var next_position: Vector3 = bolt.global_position + velocity * delta
+		var query := PhysicsRayQueryParameters3D.create(bolt.global_position, next_position, 1 | 4 | 8 | 16)
+		query.exclude = [get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty():
+			var hit_pos: Vector3 = hit.position
+			if not _spawn_liquid_hit(hit, 0.75):
+				_spawn_bullet_decal(hit_pos, hit.normal, 0.2, hit.collider)
+				_spawn_impact_spark(hit_pos, Color(0.72, 0.78, 0.84))
+				var collider = hit.collider
+				if collider is RigidBody3D:
+					var rb := collider as RigidBody3D
+					if not rb.freeze:
+						rb.sleeping = false
+						rb.apply_impulse(velocity.normalized() * 260.0, hit_pos - rb.global_position)
+					if rb.has_method("take_damage"):
+						rb.take_damage(80.0, hit_pos)
+				if collider is Node3D:
+					bolt.reparent(collider, true)
+					bolt.global_position = hit_pos
+					get_tree().create_timer(12.0).timeout.connect(bolt.queue_free)
+				else:
+					bolt.queue_free()
+			else:
+				bolt.queue_free()
+			continue
+
+		bolt.global_position = next_position
+		var up := Vector3.RIGHT if absf(velocity.normalized().dot(Vector3.UP)) > 0.98 else Vector3.UP
+		bolt.look_at(next_position + velocity.normalized(), up)
+		bolt_state["velocity"] = velocity
+		bolt_state["lifetime"] = lifetime
+		active_bolts.append(bolt_state)
+	_crossbow_bolts = active_bolts
 
 
 # --- SPAWNING & VFX ---
@@ -1012,3 +1157,37 @@ func _spawn_impact_spark(pos: Vector3, col: Color) -> void:
 	tw.tween_property(mi, "scale", Vector3.ONE * 2.2, 0.12)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.12)
 	tw.chain().tween_callback(mi.queue_free)
+
+
+func _make_bullet_mark_texture() -> Texture2D:
+	var image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in 32:
+		for x in 32:
+			var radius := Vector2(x - 15.5, y - 15.5).length() / 15.5
+			var alpha := clampf((1.0 - radius) * 7.0, 0.0, 0.9)
+			if radius < 0.28:
+				alpha *= 0.58
+			elif radius > 0.72:
+				alpha *= 0.72
+			image.set_pixel(x, y, Color(0.018, 0.014, 0.012, alpha))
+	return ImageTexture.create_from_image(image)
+
+
+func _spawn_bullet_decal(pos: Vector3, normal: Vector3, diameter: float, collider: Object = null) -> void:
+	var root := get_tree().current_scene
+	if not root or not _bullet_mark_texture:
+		return
+	var decal := Decal.new()
+	decal.texture_albedo = _bullet_mark_texture
+	decal.size = Vector3(diameter, diameter, 0.24)
+	decal.modulate = Color(1.0, 1.0, 1.0, 0.92)
+	var parent := root
+	if collider is Node3D:
+		parent = collider as Node3D
+	parent.add_child(decal)
+	decal.global_position = pos + normal * 0.012
+	var up := Vector3.RIGHT if absf(normal.dot(Vector3.UP)) > 0.98 else Vector3.UP
+	decal.look_at(decal.global_position - normal, up)
+	var tween := decal.create_tween()
+	tween.tween_property(decal, "modulate:a", 0.0, 18.0)
+	tween.tween_callback(decal.queue_free)

@@ -151,7 +151,7 @@ func _build_ui() -> void:
 		+ "V: Noclip | F: Flashlight | Q: Spawnmenu | Z: Undo\n"
 		+ "1: Physgun (LMB Grab, RMB Freeze, E+Mouse Rotate, Wheel Dist)\n"
 		+ "2: Gravity Gun (RMB Pull, LMB Punt) | 3: Tool Gun | T: Thrusters\n"
-		+ "4: Crowbar | 5: 9mm SMG | 6: Pump Shotgun\n"
+		+ "4: Crowbar | 5: 9mm SMG | 6: Pump Shotgun | 7: AR2 | 8: Crossbow\n"
 		+ "E: Use / Carry / Eat Bouncy Ball"
 	)
 	controls.add_theme_font_size_override("font_size", 12)

@@ -250,7 +250,7 @@ func _build_hud() -> void:
 	root.add_child(_hints_panel)
 
 	var hint_lbl := Label.new()
-	hint_lbl.text = "[Q] Spawnmenu  |  [1-6] Weapons  |  [V] Noclip  |  [F] Flashlight  |  [Z] Undo  |  [T] Thrusters  |  [H] Hide"
+	hint_lbl.text = "[Q] Spawnmenu  |  [1-8] Weapons  |  [V] Noclip  |  [F] Flashlight  |  [Z] Undo  |  [T] Thrusters  |  [H] Hide"
 	hint_lbl.add_theme_font_size_override("font_size", 12)
 	hint_lbl.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96))
 	_hints_panel.add_child(hint_lbl)
@@ -283,6 +283,12 @@ func _refresh_weapon_info() -> void:
 			_sub_label.text = "LMB: Swing & Smash"
 		SandboxManager.Weapon.SMG:
 			_sub_label.text = "LMB: Full-Auto Fire"
+		SandboxManager.Weapon.SHOTGUN:
+			_sub_label.text = "LMB: Fire 8-pellet spread"
+		SandboxManager.Weapon.AR2:
+			_sub_label.text = "Hold LMB: Full-Auto Pulse Fire"
+		SandboxManager.Weapon.CROSSBOW:
+			_sub_label.text = "LMB: Fire a high-damage bolt"
 
 	for i in _weapon_cards.size():
 		var sb := _make_box_style(
