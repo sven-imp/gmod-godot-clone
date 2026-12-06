@@ -247,6 +247,10 @@ func _build_hud() -> void:
 			key_label = "F2"
 		elif i == SandboxManager.Weapon.AWP:
 			key_label = "F3"
+		elif i == SandboxManager.Weapon.BANANA_LAUNCHER:
+			key_label = "F4"
+		elif i == SandboxManager.Weapon.AIR_HORN:
+			key_label = "F5"
 		lbl.text = "%s. %s" % [key_label, SandboxManager.WEAPON_NAMES[i]]
 		lbl.add_theme_font_size_override("font_size", 13)
 		card.add_child(lbl)
@@ -323,6 +327,10 @@ func _refresh_weapon_info() -> void:
 			_sub_label.text = "LMB: Heavy Shot | R: Reload"
 		SandboxManager.Weapon.AWP:
 			_sub_label.text = "LMB: Long-Range Shot | R: Reload"
+		SandboxManager.Weapon.BANANA_LAUNCHER:
+			_sub_label.text = "LMB: Launch Banana | RMB: Banana Burst"
+		SandboxManager.Weapon.AIR_HORN:
+			_sub_label.text = "LMB: Honk Blast | RMB: Party Honk"
 
 	for i in _weapon_cards.size():
 		var sb := _make_box_style(

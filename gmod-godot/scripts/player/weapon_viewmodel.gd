@@ -53,6 +53,8 @@ func _ready() -> void:
 	_build_pistol()
 	_build_revolver()
 	_build_awp()
+	_build_banana_launcher()
+	_build_air_horn()
 	set_weapon(SandboxManager.current_weapon)
 	_set_viewmodel_render_layer()
 
@@ -139,6 +141,12 @@ func trigger_fire_anim(weapon_idx: int) -> void:
 		SandboxManager.Weapon.AWP:
 			_recoil_z = 0.16
 			_recoil_pitch = 0.14
+		SandboxManager.Weapon.BANANA_LAUNCHER:
+			_recoil_z = 0.11
+			_recoil_pitch = 0.09
+		SandboxManager.Weapon.AIR_HORN:
+			_recoil_z = 0.055
+			_swing_phase = 0.7
 		_:
 			_recoil_z = 0.035
 
@@ -740,3 +748,46 @@ func _build_awp() -> void:
 	muzzle.position = Vector3(0.02, 0.012, -1.01)
 	root.add_child(muzzle)
 	_muzzle_points[SandboxManager.Weapon.AWP] = muzzle
+
+
+func _build_banana_launcher() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	_models[SandboxManager.Weapon.BANANA_LAUNCHER] = root
+
+	var yellow := _mat(Color(1.0, 0.82, 0.10), 0.12, 0.42)
+	var dark := _mat(Color(0.16, 0.12, 0.04), 0.20, 0.62)
+	var orange := _mat(Color(0.96, 0.42, 0.08), 0.30, 0.38)
+
+	_part(root, _cyl(0.072, 0.072, 0.48, 12), yellow, Vector3(0.02, 0.02, -0.26), Vector3(90, 0, 0))
+	_part(root, _cyl(0.078, 0.078, 0.055, 12), dark, Vector3(0.02, 0.02, -0.52), Vector3(90, 0, 0))
+	_part(root, _box(Vector3(0.075, 0.15, 0.105)), orange, Vector3(0.02, -0.11, -0.02), Vector3(15, 0, 0))
+	_part(root, _box(Vector3(0.12, 0.018, 0.12)), yellow, Vector3(0.02, 0.06, -0.38))
+	_add_gloved_hand(root, Vector3(0.02, -0.12, -0.01), Vector3(14, 0, 0), true)
+	_add_gloved_hand(root, Vector3(-0.02, -0.05, -0.38), Vector3(8, -12, 0), false)
+
+	var muzzle := Marker3D.new()
+	muzzle.position = Vector3(0.02, 0.02, -0.57)
+	root.add_child(muzzle)
+	_muzzle_points[SandboxManager.Weapon.BANANA_LAUNCHER] = muzzle
+
+
+func _build_air_horn() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	_models[SandboxManager.Weapon.AIR_HORN] = root
+
+	var red := _mat(Color(0.95, 0.12, 0.10), 0.22, 0.42)
+	var chrome := _mat(Color(0.68, 0.72, 0.76), 0.86, 0.22)
+	var dark := _mat(Color(0.10, 0.10, 0.12), 0.32, 0.68)
+
+	_part(root, _cyl(0.055, 0.055, 0.26, 14), red, Vector3(0.02, -0.04, -0.16), Vector3(90, 0, 0))
+	_part(root, _cyl(0.105, 0.055, 0.16, 16), chrome, Vector3(0.02, -0.04, -0.36), Vector3(90, 0, 0))
+	_part(root, _cyl(0.058, 0.058, 0.12, 14), red, Vector3(0.02, -0.12, -0.02), Vector3(12, 0, 0))
+	_part(root, _cyl(0.018, 0.018, 0.10, 10), dark, Vector3(0.02, 0.08, -0.10), Vector3(90, 0, 0))
+	_add_gloved_hand(root, Vector3(0.02, -0.13, -0.01), Vector3(16, 0, 0), true)
+
+	var muzzle := Marker3D.new()
+	muzzle.position = Vector3(0.02, -0.04, -0.46)
+	root.add_child(muzzle)
+	_muzzle_points[SandboxManager.Weapon.AIR_HORN] = muzzle

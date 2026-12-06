@@ -76,6 +76,9 @@ var _awp_scoped: bool = false
 var _third_person: bool = false
 var _rocket_projectiles: Array[Dictionary] = []
 var _grenade_projectiles: Array[Dictionary] = []
+var _banana_projectiles: Array[Dictionary] = []
+var _banana_cd: float = 0.0
+var _air_horn_cd: float = 0.0
 var _bullet_mark_texture: Texture2D
 var _last_thruster_sfx: bool = false
 var _is_underwater: bool = false
@@ -443,6 +446,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			SandboxManager.set_weapon(SandboxManager.Weapon.REVOLVER)
 		elif Input.is_action_just_pressed("weapon_awp"):
 			SandboxManager.set_weapon(SandboxManager.Weapon.AWP)
+		elif Input.is_action_just_pressed("weapon_banana"):
+			SandboxManager.set_weapon(SandboxManager.Weapon.BANANA_LAUNCHER)
+		elif Input.is_action_just_pressed("weapon_air_horn"):
+			SandboxManager.set_weapon(SandboxManager.Weapon.AIR_HORN)
 
 
 func _process(delta: float) -> void:
@@ -484,8 +491,13 @@ func _process(delta: float) -> void:
 		_revolver_cd -= delta
 	if _awp_cd > 0.0:
 		_awp_cd -= delta
+	if _banana_cd > 0.0:
+		_banana_cd -= delta
+	if _air_horn_cd > 0.0:
+		_air_horn_cd -= delta
 	_update_rocket_projectiles(delta)
 	_update_grenade_projectiles(delta)
+	_update_banana_projectiles(delta)
 
 	if _reloading:
 		_reload_time -= delta
@@ -778,6 +790,12 @@ func _handle_primary_press() -> void:
 		SandboxManager.Weapon.AWP:
 			if _awp_cd <= 0.0:
 				_fire_awp()
+		SandboxManager.Weapon.BANANA_LAUNCHER:
+			if _banana_cd <= 0.0:
+				_fire_banana()
+		SandboxManager.Weapon.AIR_HORN:
+			if _air_horn_cd <= 0.0:
+				_fire_air_horn()
 
 
 func _handle_secondary_press() -> void:
@@ -806,6 +824,12 @@ func _handle_secondary_press() -> void:
 			_awp_scoped = not _awp_scoped
 			_viewmodel.visible = not _third_person and not _awp_scoped
 			SandboxManager.notify("AWP scope " + ("ON" if _awp_scoped else "OFF"), "info")
+		SandboxManager.Weapon.BANANA_LAUNCHER:
+			if _banana_cd <= 0.0:
+				_fire_banana(true)
+		SandboxManager.Weapon.AIR_HORN:
+			if _air_horn_cd <= 0.0:
+				_fire_air_horn(true)
 
 
 func _handle_reload() -> void:
@@ -1710,6 +1734,126 @@ func _update_grenade_projectiles(delta: float) -> void:
 		state["lifetime"] = lifetime
 		active.append(state)
 	_grenade_projectiles = active
+
+
+func _fire_banana(burst: bool = false) -> void:
+	_banana_cd = 0.18 if burst else 0.42
+	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.BANANA_LAUNCHER)
+	SoundManager.play_ui("ui_click", 1.35 if burst else 1.15, -2.0)
+
+	var root := get_tree().current_scene
+	if not root:
+		return
+	var count: int = 5 if burst else 1
+	var direction := -_camera.global_basis.z.normalized()
+	for i in count:
+		var banana := Node3D.new()
+		var fruit := MeshInstance3D.new()
+		var fruit_mesh := CapsuleMesh.new()
+		fruit_mesh.radius = 0.055
+		fruit_mesh.height = 0.24
+		fruit.mesh = fruit_mesh
+		fruit.rotation.z = randf_range(-0.45, 0.45)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(1.0, randf_range(0.68, 0.88), 0.08)
+		mat.roughness = 0.55
+		fruit.material_override = mat
+		banana.add_child(fruit)
+		root.add_child(banana)
+
+		var spread: Vector3 = _camera.global_basis.x * randf_range(-0.16, 0.16)
+		spread += _camera.global_basis.y * randf_range(-0.10, 0.10)
+		var velocity := (direction + spread + Vector3.UP * randf_range(0.12, 0.24)).normalized() * randf_range(18.0, 24.0)
+		banana.global_position = _viewmodel.get_muzzle_world_pos(SandboxManager.Weapon.BANANA_LAUNCHER)
+		_banana_projectiles.append({
+			"node": banana,
+			"velocity": velocity,
+			"lifetime": 5.0,
+			"bounces": 0,
+		})
+
+
+func _update_banana_projectiles(delta: float) -> void:
+	var active: Array[Dictionary] = []
+	for state in _banana_projectiles:
+		var banana = state.get("node") as Node3D
+		if not is_instance_valid(banana):
+			continue
+		var lifetime: float = state.get("lifetime", 0.0) - delta
+		if lifetime <= 0.0:
+			banana.queue_free()
+			continue
+
+		var velocity: Vector3 = state.get("velocity", Vector3.ZERO)
+		velocity.y -= SandboxManager.BASE_GRAVITY * 0.55 * delta
+		var next_position: Vector3 = banana.global_position + velocity * delta
+		var query := PhysicsRayQueryParameters3D.create(banana.global_position, next_position, 1 | 4 | 8 | 16)
+		query.exclude = [get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty():
+			var normal: Vector3 = hit.normal
+			var bounces: int = state.get("bounces", 0)
+			_spawn_impact_spark(hit.position, Color(1.0, 0.78, 0.12))
+			SoundManager.play_3d("balloon_pop", hit.position, randf_range(1.05, 1.18), -3.0)
+			if bounces < 4:
+				velocity = velocity - normal * 1.65 * velocity.dot(normal)
+				velocity *= 0.72
+				velocity.y = maxf(velocity.y, 4.5)
+				next_position = hit.position + normal * 0.04
+				state["bounces"] = bounces + 1
+			else:
+				var collider = hit.collider
+				if collider is RigidBody3D:
+					var rb := collider as RigidBody3D
+					rb.apply_impulse((-normal) * clampf(rb.mass * 12.0, 220.0, 900.0), hit.position - rb.global_position)
+					_damage_node(rb, 8.0, hit.position)
+				banana.queue_free()
+				continue
+
+		banana.global_position = next_position
+		banana.rotate(Vector3.FORWARD, velocity.length() * delta * 1.8)
+		banana.rotate(Vector3.RIGHT, velocity.length() * delta)
+		state["velocity"] = velocity
+		state["lifetime"] = lifetime
+		active.append(state)
+	_banana_projectiles = active
+
+
+func _fire_air_horn(party: bool = false) -> void:
+	_air_horn_cd = 1.5 if party else 0.85
+	_viewmodel.trigger_fire_anim(SandboxManager.Weapon.AIR_HORN)
+	SoundManager.play_ui("ui_click", 0.45 if party else 0.58, 8.0)
+	SandboxManager.notify("HOOOOONK!" if party else "Honk!", "info")
+
+	var radius: float = 14.0 if party else 9.0
+	var origin: Vector3 = global_position
+	for node in get_tree().get_nodes_in_group("physics_props"):
+		if not is_instance_valid(node) or not node is RigidBody3D:
+			continue
+		var rb := node as RigidBody3D
+		var offset: Vector3 = rb.global_position - origin
+		var dist: float = offset.length()
+		if dist <= 0.01 or dist > radius:
+			continue
+		var falloff: float = 1.0 - dist / radius
+		rb.sleeping = false
+		rb.apply_central_impulse((offset.normalized() + Vector3.UP * (0.55 if party else 0.25)).normalized() * clampf(rb.mass * 28.0 * falloff, 350.0, 1800.0))
+		if party:
+			_damage_node(rb, 5.0, rb.global_position)
+
+	for i in (42 if party else 18):
+		var pos := origin + Vector3(
+			randf_range(-radius * 0.65, radius * 0.65),
+			randf_range(0.3, radius * 0.8),
+			randf_range(-radius * 0.65, radius * 0.65)
+		)
+		var colors: Array[Color] = [
+			Color(1.0, 0.2, 0.2),
+			Color(1.0, 0.85, 0.12),
+			Color(0.2, 0.75, 1.0),
+			Color(0.72, 0.28, 1.0),
+		]
+		_spawn_impact_spark(pos, colors[i % colors.size()])
 
 
 # --- SPAWNING & VFX ---
