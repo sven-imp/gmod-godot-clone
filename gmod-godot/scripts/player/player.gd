@@ -1044,6 +1044,7 @@ func _handle_reload() -> void:
 	_reloading = true
 	_reload_time = 1.35 if weapon != SandboxManager.Weapon.SHOTGUN else 1.8
 	_reload_weapon = weapon
+	_viewmodel.start_reload()
 	SoundManager.play_ui("reload_start", randf_range(0.94, 1.06), -3.0)
 	SandboxManager.notify("Reloading " + SandboxManager.WEAPON_NAMES[weapon], "info")
 	_emit_weapon_ammo()
@@ -1054,6 +1055,7 @@ func _finish_reload() -> void:
 	if not _ammo.has(weapon) or not _reserve_ammo.has(weapon):
 		_reloading = false
 		_reload_weapon = -1
+		_viewmodel.finish_reload()
 		return
 	var needed: int = _magazine_sizes[weapon] - _ammo[weapon]
 	var loaded: int = mini(needed, _reserve_ammo[weapon])
@@ -1062,6 +1064,7 @@ func _finish_reload() -> void:
 	_reloading = false
 	_reload_time = 0.0
 	_reload_weapon = -1
+	_viewmodel.finish_reload()
 	SoundManager.play_ui("reload_finish", randf_range(0.96, 1.04), -2.0)
 	SandboxManager.notify("Reloaded", "info")
 	_emit_weapon_ammo()
