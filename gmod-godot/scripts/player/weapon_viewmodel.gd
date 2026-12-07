@@ -34,6 +34,7 @@ var _recoil_z: float = 0.0
 var _recoil_pitch: float = 0.0
 var _equip_drop: float = 0.0
 var _swing_phase: float = 0.0
+var _reload_phase: float = 0.0
 var _sway_offset: Vector2 = Vector2.ZERO
 var _base_pos := Vector3(0.23, -0.21, -0.38)
 
@@ -168,6 +169,14 @@ func add_look_sway(rel: Vector2) -> void:
 	_sway_offset.y = clampf(_sway_offset.y + rel.y * 0.00016, -0.032, 0.032)
 
 
+func start_reload() -> void:
+	_reload_phase = 1.0
+
+
+func finish_reload() -> void:
+	_reload_phase = 0.0
+
+
 func update_motion(delta: float, move_speed: float, on_floor: bool) -> void:
 	_idle_phase += delta * 2.1
 	if on_floor and move_speed > 0.6:
@@ -182,17 +191,19 @@ func update_motion(delta: float, move_speed: float, on_floor: bool) -> void:
 	_recoil_pitch = lerpf(_recoil_pitch, 0.0, delta * 14.0)
 	_equip_drop = lerpf(_equip_drop, 0.0, delta * 10.0)
 	_swing_phase = lerpf(_swing_phase, 0.0, delta * 10.5)
+	if _reload_phase > 0.0:
+		_reload_phase = maxf(0.0, _reload_phase - delta * 0.75)
 	_sway_offset = _sway_offset.lerp(Vector2.ZERO, delta * 10.0)
 
 	position = _base_pos + Vector3(
 		bob_x + _sway_offset.x - _swing_phase * 0.08,
-		bob_y + _sway_offset.y - _equip_drop,
-		_recoil_z - _swing_phase * 0.06
+		bob_y + _sway_offset.y - _equip_drop - sin(clampf(_reload_phase, 0.0, 1.0) * PI) * 0.10,
+		_recoil_z - _swing_phase * 0.06 + sin(clampf(_reload_phase, 0.0, 1.0) * PI) * 0.05
 	)
 	rotation = Vector3(
-		_recoil_pitch - _equip_drop * 1.4 - _swing_phase * 1.05,
-		_swing_phase * 0.62,
-		_swing_phase * 0.55
+		_recoil_pitch - _equip_drop * 1.4 - _swing_phase * 1.05 - sin(clampf(_reload_phase, 0.0, 1.0) * PI) * 0.48,
+		_swing_phase * 0.62 - sin(clampf(_reload_phase, 0.0, 1.0) * PI) * 0.32,
+		_swing_phase * 0.55 + sin(clampf(_reload_phase, 0.0, 1.0) * PI) * 0.24
 	)
 
 	# Physgun core spin & claw flare

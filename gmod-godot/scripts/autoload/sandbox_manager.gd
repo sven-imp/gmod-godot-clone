@@ -97,6 +97,7 @@ const PROP_CATALOG := [
 	{"id": "bathtub", "name": "Bathtub", "category": "Furniture", "color": Color(0.92, 0.94, 0.96), "desc": "Classic GMod thruster-mobile tub"},
 	{"id": "floor_lamp", "name": "Floor Lamp", "category": "Furniture", "color": Color(0.92, 0.82, 0.48), "desc": "Portable point light"},
 	{"id": "wall_lamp", "name": "Wall Lamp", "category": "Furniture", "color": Color(0.92, 0.82, 0.48), "desc": "Directional wall light"},
+	{"id": "camera_prop", "name": "Camera Prop", "category": "Furniture", "color": Color(0.18, 0.22, 0.26), "desc": "Security-style surveillance camera"},
 	# Fun & Physics
 	{"id": "bouncy_ball", "name": "Bouncy Ball", "category": "Fun & Physics", "color": Color(0.22, 0.88, 0.35), "desc": "Super bouncy! Press E to eat (+5 HP)"},
 	{"id": "melon", "name": "Melon", "category": "Fun & Physics", "color": Color(0.22, 0.48, 0.22), "desc": "Juicy melon! Press E to eat (+10 HP)"},

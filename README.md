@@ -21,8 +21,14 @@ Build structures, manipulate props, attach constraints, use a collection of tool
 
 ## Requirements
 
-- Godot 4.7 or a compatible Godot 4 version
-- A desktop build target
+- **Desktop:** Windows 10/11 (64-bit) or Linux 64-bit
+- **Mobile:** Not currently supported
+- **Godot:** 4.7 or a compatible Godot 4 version
+- **GPU:** Direct3D 12, Vulkan, or Metal-capable graphics
+- **Memory:** 4 GB RAM minimum; 8 GB recommended
+- **Storage:** 1 GB available
+
+The checked-in exports are desktop builds. macOS and mobile exports are not currently provided.
 
 ## Run from Source
 

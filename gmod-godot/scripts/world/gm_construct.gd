@@ -356,8 +356,8 @@ func _build_mirror() -> void:
 	var mirror := ConstructMirror.new()
 	mirror.name = "ConstructMirror"
 	mirror.position = Vector3(30.0, 3.5, -31.72)
-	mirror.size = Vector2(6.0, 5.0)
-	mirror.texture_size = Vector2i(768, 640)
+	mirror.size = Vector2(8.0, 5.0)
+	mirror.texture_size = Vector2i(1024, 640)
 	mirror.occlusion_body = _mirror_occlusion_body
 	add_child(mirror)
 
@@ -479,8 +479,8 @@ func _spawn_starter_props() -> void:
 
 
 class ConstructMirror extends Node3D:
-	var size: Vector2 = Vector2(6.0, 5.0)
-	var texture_size: Vector2i = Vector2i(768, 640)
+	var size: Vector2 = Vector2(8.0, 5.0)
+	var texture_size: Vector2i = Vector2i(1024, 640)
 	var occlusion_body: StaticBody3D
 
 	var _viewport: SubViewport
@@ -514,11 +514,10 @@ class ConstructMirror extends Node3D:
 		_mesh.rotation_degrees.x = 90.0
 		_mesh.set_layer_mask_value(2, true)
 
-		var mat := StandardMaterial3D.new()
-		mat.albedo_texture = _viewport.get_texture()
-		mat.metallic = 0.55
-		mat.roughness = 0.12
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/mirror.gdshader")
+		mat.set_shader_parameter("mirror_texture", _viewport.get_texture())
+		mat.set_shader_parameter("reflectivity", 0.88)
 		_mesh.material_override = mat
 		add_child(_mesh)
 

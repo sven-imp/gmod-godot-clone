@@ -131,6 +131,9 @@ static func _create_prop_node(prop_id: String) -> PropBase:
 		"buggy_chassis":
 			rb.mass = 65.0
 			_build_buggy_chassis(rb)
+		"camera_prop":
+			rb.mass = 6.0
+			_build_camera_prop(rb)
 		_:
 			rb.mass = 15.0
 			_add_box(rb, Vector3(0.8, 0.8, 0.8), TextureFactory.make_material("dev_grey", Vector2.ONE, 0.8))
@@ -537,6 +540,41 @@ static func _build_companion_cube(rb: PropBase) -> void:
 	_add_box(rb, Vector3(0.86, 0.28, 0.28), pink_mat, Vector3.ZERO, false)
 	_add_box(rb, Vector3(0.28, 0.86, 0.28), pink_mat, Vector3.ZERO, false)
 	_add_box(rb, Vector3(0.28, 0.28, 0.86), pink_mat, Vector3.ZERO, false)
+
+
+static func _build_camera_prop(rb: PropBase) -> void:
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.12, 0.14, 0.16)
+	dark.metallic = 0.55
+	dark.roughness = 0.38
+	var lens := StandardMaterial3D.new()
+	lens.albedo_color = Color(0.08, 0.22, 0.30)
+	lens.metallic = 0.72
+	lens.roughness = 0.12
+
+	_add_box(rb, Vector3(0.38, 0.28, 0.30), dark, Vector3(0, 0.12, 0))
+	var lens_mesh := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.105
+	cyl.bottom_radius = 0.105
+	cyl.height = 0.035
+	cyl.radial_segments = 12
+	lens_mesh.mesh = cyl
+	lens_mesh.material_override = lens
+	lens_mesh.position = Vector3(0, 0.12, -0.175)
+	lens_mesh.rotation_degrees.x = 90.0
+	rb.add_child(lens_mesh)
+
+	var mount := MeshInstance3D.new()
+	var mount_mesh := CylinderMesh.new()
+	mount_mesh.top_radius = 0.055
+	mount_mesh.bottom_radius = 0.055
+	mount_mesh.height = 0.32
+	mount_mesh.radial_segments = 10
+	mount.mesh = mount_mesh
+	mount.material_override = dark
+	mount.position = Vector3(0, -0.20, 0)
+	rb.add_child(mount)
 
 
 static func _build_buggy_chassis(rb: PropBase) -> void:
