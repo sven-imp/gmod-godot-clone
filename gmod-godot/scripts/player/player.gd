@@ -27,6 +27,7 @@ var is_noclip: bool = false
 var is_crouching: bool = false
 var in_water: bool = false
 var ui_open: bool = false
+var _mobile_move := Vector2.ZERO
 
 var _head: Node3D
 var _camera: Camera3D
@@ -220,6 +221,19 @@ func set_ui_open(open_state: bool) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func set_mobile_move(move: Vector2) -> void:
+	_mobile_move = move.limit_length(1.0)
+
+
+func set_mobile_look(relative: Vector2) -> void:
+	if ui_open:
+		return
+	rotate_y(-relative.x * SandboxManager.mouse_sensitivity)
+	_pitch = clampf(_pitch - relative.y * SandboxManager.mouse_sensitivity, -1.52, 1.52)
+	_head.rotation.x = _pitch
+	_viewmodel.add_look_sway(relative)
 
 
 func set_in_water(water: bool) -> void:
@@ -541,6 +555,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_head.rotation.x = _pitch
 			_viewmodel.add_look_sway(mm.relative)
 
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		set_mobile_look(drag.relative)
+
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed:
@@ -624,6 +642,9 @@ func _process(delta: float) -> void:
 	_update_third_person_animation(delta)
 	if not ui_open and Input.is_action_just_pressed("primary_fire"):
 		_third_person_recoil = 1.0
+	if not ui_open and Input.is_action_just_pressed("use"):
+		if _phys_body == null:
+			_handle_use()
 	if _third_person:
 		var origin := _head.global_position
 		var forward := -_head.global_basis.z.normalized()
@@ -721,6 +742,8 @@ func _physics_process(delta: float) -> void:
 
 func _process_noclip(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
+	input_dir += _mobile_move
+	input_dir = input_dir.limit_length(1.0)
 	var basis := _camera.global_basis
 	var wish := (-basis.z * -input_dir.y + basis.x * input_dir.x)
 	if Input.is_action_pressed("jump"):
@@ -759,6 +782,9 @@ func _process_walk(delta: float) -> void:
 		velocity.y -= g * delta
 
 	var input_vec := Vector2.ZERO if ui_open else Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
+	if not ui_open:
+		input_vec += _mobile_move
+		input_vec = input_vec.limit_length(1.0)
 	var wish_dir := (global_basis * Vector3(input_vec.x, 0, input_vec.y)).normalized()
 	var max_spd := CROUCH_SPEED if is_crouching else (SPRINT_SPEED if Input.is_action_pressed("sprint") else WALK_SPEED)
 

@@ -18,11 +18,17 @@ var _notif_box: VBoxContainer
 var _hints_panel: PanelContainer
 var _weapon_cards: Array[PanelContainer] = []
 var _underwater_fx: ColorRect
+var _mobile_player: GModPlayer
+var _move_zone: Control
+var _move_base: Control
+var _move_knob: Control
+var _move_touch_index: int = -1
 
 
 func _ready() -> void:
 	layer = 5
 	_build_hud()
+	_build_mobile_controls()
 	SandboxManager.notification_pushed.connect(_on_notification)
 	SandboxManager.prop_count_changed.connect(_on_prop_count)
 	SandboxManager.weapon_changed.connect(_on_weapon_changed)
@@ -31,6 +37,7 @@ func _ready() -> void:
 
 
 func bind_player(player: GModPlayer) -> void:
+	_mobile_player = player
 	player.health_changed.connect(func(hp: int, ar: int):
 		_hp_label.text = str(hp)
 		_armor_label.text = str(ar)
@@ -290,6 +297,99 @@ func _build_hud() -> void:
 	hint_lbl.add_theme_font_size_override("font_size", 12)
 	hint_lbl.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96))
 	_hints_panel.add_child(hint_lbl)
+
+
+func _is_mobile() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+
+
+func _build_mobile_controls() -> void:
+	if not _is_mobile():
+		return
+
+	var controls := Control.new()
+	controls.name = "MobileControls"
+	controls.set_anchors_preset(Control.PRESET_FULL_RECT)
+	controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(controls)
+
+	_move_zone = Control.new()
+	_move_zone.position = Vector2(36, -222)
+	_move_zone.anchor_left = 0.0
+	_move_zone.anchor_top = 1.0
+	_move_zone.size = Vector2(180, 180)
+	_move_zone.mouse_filter = Control.MOUSE_FILTER_STOP
+	_move_zone.gui_input.connect(_on_move_gui_input)
+	controls.add_child(_move_zone)
+
+	_move_base = ColorRect.new()
+	_move_base.size = Vector2(180, 180)
+	_move_base.position = Vector2.ZERO
+	_move_base.color = Color(0.08, 0.10, 0.13, 0.48)
+	_move_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_move_zone.add_child(_move_base)
+
+	_move_knob = ColorRect.new()
+	_move_knob.size = Vector2(64, 64)
+	_move_knob.position = Vector2(58, 58)
+	_move_knob.color = Color(0.55, 0.76, 1.0, 0.82)
+	_move_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_move_zone.add_child(_move_knob)
+
+	var actions := [
+		["FIRE", "primary_fire", Vector2(-172, -180), Vector2(112, 112)],
+		["JUMP", "jump", Vector2(-172, -310), Vector2(112, 112)],
+		["USE", "use", Vector2(-48, -310), Vector2(112, 112)],
+		["MENU", "spawn_menu", Vector2(-48, -180), Vector2(112, 112)]
+	]
+	for item in actions:
+		var button := Button.new()
+		button.text = str(item[0])
+		button.anchor_left = 1.0
+		button.anchor_top = 1.0
+		button.position = item[2]
+		button.size = item[3]
+		button.add_theme_font_size_override("font_size", 16)
+		controls.add_child(button)
+		var action := StringName(item[1])
+		button.button_down.connect(func():
+			Input.action_press(action)
+			if action == "spawn_menu":
+				var spawn_menu := get_tree().root.find_child("SpawnMenu", true, false)
+				if spawn_menu and spawn_menu.has_method("set_open"):
+					spawn_menu.set_open(not spawn_menu.is_open)
+		)
+		button.button_up.connect(func():
+			Input.action_release(action)
+		)
+
+
+func _on_move_gui_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			_move_touch_index = touch.index
+		elif touch.index == _move_touch_index:
+			_move_touch_index = -1
+			_update_mobile_move(Vector2.ZERO)
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if drag.index == _move_touch_index:
+			var center := _move_zone.size * 0.5
+			var value := (drag.position - center).limit_length(78.0)
+			_move_knob.position = center - _move_knob.size * 0.5 + value
+			_update_mobile_move(value / 78.0)
+
+
+func _update_mobile_move(value: Vector2) -> void:
+	if _move_touch_index < 0:
+		value = Vector2.ZERO
+		_move_knob.position = Vector2(
+			(_move_zone.size.x - _move_knob.size.x) * 0.5,
+			(_move_zone.size.y - _move_knob.size.y) * 0.5
+		)
+	if _mobile_player:
+		_mobile_player.set_mobile_move(value)
 
 
 func _on_weapon_changed(_idx: int) -> void:
