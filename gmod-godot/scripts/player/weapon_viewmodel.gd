@@ -41,6 +41,10 @@ var _base_pos := Vector3(0.23, -0.21, -0.38)
 
 func _ready() -> void:
 	position = _base_pos
+	if OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios"):
+		_base_pos = Vector3(0.18, -0.19, -0.34)
+		scale = Vector3.ONE * 0.82
+		position = _base_pos
 	_build_physgun()
 	_build_gravgun()
 	_build_toolgun()
