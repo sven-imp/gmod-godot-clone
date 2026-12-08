@@ -37,6 +37,7 @@ func _ready() -> void:
 
 	add_to_group("gm_construct_world")
 	_spawn_starter_props()
+	_spawn_ammo_pickups()
 
 
 func is_point_underwater(pos: Vector3) -> bool:
@@ -362,6 +363,20 @@ func _build_mirror() -> void:
 	add_child(mirror)
 
 
+func _spawn_ammo_pickups() -> void:
+	var pickups := [
+		[SandboxManager.Weapon.SMG, 45, Vector3(-10.0, 1.0, -5.0)],
+		[SandboxManager.Weapon.SHOTGUN, 24, Vector3(10.0, 1.0, 8.0)],
+		[SandboxManager.Weapon.PISTOL, 24, Vector3(22.0, 1.0, 14.0)],
+	]
+	for pickup_data in pickups:
+		var pickup := AmmoPickup.new()
+		pickup.weapon = int(pickup_data[0])
+		pickup.amount = int(pickup_data[1])
+		pickup.position = pickup_data[2] as Vector3
+		add_child(pickup)
+
+
 func _build_water_pool() -> void:
 	# Recessed water pool at (-24, 0, 22), size 24 x 22
 	var cx := -24.0
@@ -500,8 +515,11 @@ class ConstructMirror extends Node3D:
 		_camera.fov = SandboxManager.camera_fov
 		_camera.near = 0.01
 		_camera.far = 400.0
-		_camera.set_cull_mask_value(2, false)
+		for layer in range(1, 21):
+			_camera.set_cull_mask_value(layer, false)
+		_camera.set_cull_mask_value(1, true)
 		_camera.set_cull_mask_value(3, true)
+		_camera.set_cull_mask_value(4, true)
 		_viewport.add_child(_camera)
 
 		_mesh = MeshInstance3D.new()

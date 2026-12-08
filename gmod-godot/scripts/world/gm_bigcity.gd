@@ -24,6 +24,11 @@ func _ready() -> void:
 
 	add_to_group("gm_bigcity_world")
 	_spawn_starter_props()
+	var ammo_pickup := AmmoPickup.new()
+	ammo_pickup.weapon = SandboxManager.Weapon.PISTOL
+	ammo_pickup.amount = 24
+	ammo_pickup.position = Vector3(8.0, 1.0, 8.0)
+	add_child(ammo_pickup)
 
 
 func is_point_underwater(_pos: Vector3) -> bool:

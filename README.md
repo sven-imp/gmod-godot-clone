@@ -22,11 +22,12 @@ Build structures, manipulate props, attach constraints, use a collection of tool
 ## Requirements
 
 - **Desktop:** Windows 10/11 (64-bit) or Linux 64-bit
-- **Mobile:** android only
-- **Godot:** 4.7 or a compatible Godot 4 version
-- **GPU:** Direct3D 12, Vulkan, or Metal-capable graphics
-- **Memory:** 4 GB RAM minimum; 8 GB recommended
-- **Storage:** 1 GB available
+- **Mobile:** Android 10 or newer with ARM64/64-bit support
+- **Godot:** 4.7 or a compatible Godot 4.x release
+- **CPU:** 64-bit dual-core processor, 2.0 GHz or faster
+- **GPU:** OpenGL 3.3-compatible graphics is the baseline; Vulkan 1.1 or Direct3D 12 is recommended
+- **Memory:** 4 GB RAM minimum; 8 GB RAM recommended
+- **Storage:** 2 GB available for the source project and exports
 
 The checked-in exports are desktop builds. macOS and mobile exports are not currently provided.
 
