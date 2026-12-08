@@ -34,6 +34,11 @@ func _ready() -> void:
 
 	add_to_group("flatgrass_world")
 	PropFactory.spawn_prop("melon", Vector3(2.2, 1.0, -3.5), props_container, false)
+	var ammo_pickup := AmmoPickup.new()
+	ammo_pickup.weapon = SandboxManager.Weapon.SMG
+	ammo_pickup.amount = 45
+	ammo_pickup.position = Vector3(6.0, 1.0, -4.0)
+	add_child(ammo_pickup)
 
 
 func is_point_underwater(_pos: Vector3) -> bool:

@@ -340,7 +340,9 @@ func _build_mobile_controls() -> void:
 		["FIRE", "primary_fire", Vector2(-172, -180), Vector2(112, 112)],
 		["JUMP", "jump", Vector2(-172, -310), Vector2(112, 112)],
 		["USE", "use", Vector2(-48, -310), Vector2(112, 112)],
-		["MENU", "spawn_menu", Vector2(-48, -180), Vector2(112, 112)]
+		["MENU", "spawn_menu", Vector2(-48, -180), Vector2(112, 112)],
+		["RELOAD", "reload", Vector2(-296, -180), Vector2(112, 112)],
+		["CROUCH", "crouch", Vector2(-296, -310), Vector2(112, 112)]
 	]
 	for item in actions:
 		var button := Button.new()

@@ -28,6 +28,7 @@ var is_crouching: bool = false
 var in_water: bool = false
 var ui_open: bool = false
 var _mobile_move := Vector2.ZERO
+var _mobile_look_touch_index: int = -1
 
 var _head: Node3D
 var _camera: Camera3D
@@ -122,6 +123,20 @@ var _magazine_sizes := {
 }
 var _ammo: Dictionary = {}
 var _reserve_ammo: Dictionary = {}
+var _reserve_ammo_limits := {
+	SandboxManager.Weapon.SMG: 360,
+	SandboxManager.Weapon.SHOTGUN: 96,
+	SandboxManager.Weapon.AR2: 360,
+	SandboxManager.Weapon.CROSSBOW: 50,
+	SandboxManager.Weapon.ROCKET_LAUNCHER: 12,
+	SandboxManager.Weapon.GRENADE: 16,
+	SandboxManager.Weapon.SMOKE_GRENADE: 12,
+	SandboxManager.Weapon.PISTOL: 96,
+	SandboxManager.Weapon.REVOLVER: 48,
+	SandboxManager.Weapon.AWP: 40,
+	SandboxManager.Weapon.AK201: 360,
+	SandboxManager.Weapon.GLOCK_19X: 136,
+}
 var _reload_time: float = 0.0
 var _reloading: bool = false
 var _reload_weapon: int = -1
@@ -234,6 +249,25 @@ func set_mobile_look(relative: Vector2) -> void:
 	_pitch = clampf(_pitch - relative.y * SandboxManager.mouse_sensitivity, -1.52, 1.52)
 	_head.rotation.x = _pitch
 	_viewmodel.add_look_sway(relative)
+
+
+func add_reserve_ammo(weapon: int, amount: int) -> bool:
+	if amount <= 0 or not _reserve_ammo.has(weapon):
+		return false
+	var limit: int = _reserve_ammo_limits.get(weapon, 240)
+	var current: int = _reserve_ammo[weapon]
+	if current >= limit:
+		SandboxManager.notify("Ammo reserve is full", "info")
+		return false
+	var gained: int = mini(amount, limit - current)
+	_reserve_ammo[weapon] = current + gained
+	SandboxManager.notify("Picked up ammo: +%d" % gained, "info")
+	_emit_weapon_ammo()
+	return true
+
+
+func give_ammo(weapon: int, amount: int) -> bool:
+	return add_reserve_ammo(weapon, amount)
 
 
 func set_in_water(water: bool) -> void:
@@ -557,7 +591,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
-		set_mobile_look(drag.relative)
+		if drag.index == _mobile_look_touch_index:
+			set_mobile_look(drag.relative)
+
+	elif event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			var viewport_width := get_viewport().get_visible_rect().size.x
+			if touch.position.x >= viewport_width * 0.45:
+				_mobile_look_touch_index = touch.index
+		elif touch.index == _mobile_look_touch_index:
+			_mobile_look_touch_index = -1
 
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
