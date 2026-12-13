@@ -38,7 +38,7 @@ func explode() -> void:
 
 	SoundManager.play_3d("explosion", center, randf_range(0.92, 1.08), 3.0, 90.0)
 	_spawn_explosion_vfx(center)
-	if absf(center.x - GmConstruct.WATER_CENTER.x) < GmConstruct.WATER_HALF_SIZE.x and absf(center.z - GmConstruct.WATER_CENTER.y) < GmConstruct.WATER_HALF_SIZE.y and center.y < 2.2:
+	if GmConstruct.is_point_in_water(center):
 		WaterSplashFX.spawn_splash(get_tree().current_scene, Vector3(center.x, GmConstruct.WATER_LEVEL, center.z), 2.8)
 		SoundManager.play_3d("step_water", center, 0.72, 2.0)
 

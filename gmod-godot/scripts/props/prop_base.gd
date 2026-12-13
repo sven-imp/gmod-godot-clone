@@ -73,7 +73,8 @@ func _physics_process(delta: float) -> void:
 
 	if not is_frozen and water_volumes > 0:
 		# Water drag + buoyancy
-		apply_central_force(Vector3.UP * mass * SandboxManager.BASE_GRAVITY * SandboxManager.gravity_scale * buoyancy)
+		var submerged := clampf((GmConstruct.WATER_LEVEL - global_position.y) / 1.2 + 0.5, 0.0, 1.0)
+		apply_central_force(Vector3.UP * mass * SandboxManager.BASE_GRAVITY * SandboxManager.gravity_scale * buoyancy * submerged)
 		linear_velocity *= maxf(0.0, 1.0 - delta * 2.2)
 		angular_velocity *= maxf(0.0, 1.0 - delta * 2.5)
 		if _wake_cooldown <= 0.0 and linear_velocity.length() > 1.8 and absf(global_position.y - GmConstruct.WATER_LEVEL) < 1.2:

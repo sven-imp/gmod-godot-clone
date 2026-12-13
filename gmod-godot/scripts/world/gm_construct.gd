@@ -6,6 +6,7 @@ extends Node3D
 const WATER_LEVEL := -0.35
 const WATER_CENTER := Vector2(-24.0, 22.0)
 const WATER_HALF_SIZE := Vector2(11.7, 10.7)
+const WATER_BOTTOM := -3.45
 
 var props_container: Node3D
 var constraints_container: Node3D
@@ -41,9 +42,13 @@ func _ready() -> void:
 
 
 func is_point_underwater(pos: Vector3) -> bool:
+	return is_point_in_water(pos)
+
+
+static func is_point_in_water(pos: Vector3) -> bool:
 	return (
 		pos.y < WATER_LEVEL
-		and pos.y > -3.6
+		and pos.y >= WATER_BOTTOM
 		and absf(pos.x - WATER_CENTER.x) < WATER_HALF_SIZE.x
 		and absf(pos.z - WATER_CENTER.y) < WATER_HALF_SIZE.y
 	)

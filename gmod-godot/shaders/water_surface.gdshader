@@ -54,18 +54,25 @@ void fragment() {
 
 	// Reconstruct scene depth behind water surface
 	float raw_depth = texture(depth_texture, SCREEN_UV).r;
-	vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, raw_depth);
-	vec4 view_scene = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
-	view_scene.xyz /= view_scene.w;
-	float water_depth = max(0.0, (-view_scene.z) - (-VERTEX.z));
+	float water_depth = 0.0;
+	if (raw_depth < 1.0) {
+		vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, raw_depth);
+		vec4 view_scene = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
+		view_scene.xyz /= view_scene.w;
+		water_depth = max(0.0, (-view_scene.z) - (-VERTEX.z));
+	}
 
 	// Screen-space refraction with depth check so foreground objects don't bleed
 	vec2 refract_uv = clamp(SCREEN_UV + world_norm.xz * refraction_strength * clamp(water_depth * 0.8, 0.0, 1.0), vec2(0.002), vec2(0.998));
 	float refr_raw_depth = texture(depth_texture, refract_uv).r;
-	vec4 refr_view = INV_PROJECTION_MATRIX * vec4(vec3(refract_uv * 2.0 - 1.0, refr_raw_depth), 1.0);
-	refr_view.xyz /= refr_view.w;
-	if (-refr_view.z < -VERTEX.z) {
+	if (refr_raw_depth >= 1.0) {
 		refract_uv = SCREEN_UV;
+	} else {
+		vec4 refr_view = INV_PROJECTION_MATRIX * vec4(vec3(refract_uv * 2.0 - 1.0, refr_raw_depth), 1.0);
+		refr_view.xyz /= refr_view.w;
+		if (-refr_view.z < -VERTEX.z) {
+			refract_uv = SCREEN_UV;
+		}
 	}
 	vec3 refracted_bg = texture(screen_texture, refract_uv).rgb;
 
