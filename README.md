@@ -114,3 +114,8 @@ Press `` ` `` to open the console. Available commands include:
 ## License
 
 This project is licensed under the [GNU General Public License v2.0](LICENSE).
+
+
+## Note
+
+I can't really maintain this well without overhauling everything
